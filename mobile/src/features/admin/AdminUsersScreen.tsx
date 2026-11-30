@@ -12,8 +12,8 @@ import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { colors, fontFamily, radii, spacing } from "@/constants/theme";
-import type { AuthUser } from "@/data/mockUsers";
-import { ROLE_LABELS } from "@/data/mockUsers";
+import type { AuthUser } from "@/types/users";
+import { ROLE_LABELS } from "@/types/users";
 import { apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
 

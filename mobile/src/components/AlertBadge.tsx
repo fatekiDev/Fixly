@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from "react-native";
-import type { AlertStatus, AlertUrgency } from "@/data/mockAlerts";
+import type { AlertStatus, AlertUrgency } from "@/types/alerts";
 import { colors, fontFamily, radii } from "@/constants/theme";
 import { getAlertStatusLabel } from "@/features/alerts/AlertProvider";
 

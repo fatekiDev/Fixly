@@ -70,7 +70,7 @@ async function responseError(response: Response) {
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: "GET" | "POST";
+    method?: "GET" | "POST" | "DELETE";
     body?: unknown;
     token?: string | null;
   } = {},
@@ -94,6 +94,10 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     throw await responseError(response);
+  }
+  // 204 No Content (por ejemplo, al retirar una alerta) no trae cuerpo.
+  if (response.status === 204) {
+    return undefined as T;
   }
   return (await response.json()) as T;
 }

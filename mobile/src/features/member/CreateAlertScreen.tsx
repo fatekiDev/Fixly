@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthField } from "@/components/AuthField";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import type { AlertArea, AlertUrgency } from "@/data/mockAlerts";
+import type { AlertArea, AlertUrgency } from "@/types/alerts";
 import { colors, fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { usePhotoPicker } from "@/features/alerts/usePhotoPicker";
@@ -106,6 +106,8 @@ export function CreateAlertScreen() {
     usePhotoPicker();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [location, setLocation] = useState("");
+  const [building, setBuilding] = useState("");
   const [area, setArea] = useState<AlertArea>("Mantenimiento");
   const [urgency, setUrgency] = useState<AlertUrgency>("medium");
   const [error, setError] = useState("");
@@ -121,10 +123,31 @@ export function CreateAlertScreen() {
       setError("Completa el título y la descripción para publicar.");
       return;
     }
+    // Mismas reglas que valida la base de datos ($jsonSchema de alerts).
+    if (title.trim().length < 4) {
+      setError("El título debe tener al menos 4 caracteres.");
+      return;
+    }
+    if (description.trim().length < 10) {
+      setError("Describe el problema con al menos 10 caracteres.");
+      return;
+    }
+    if (location.trim().length < 2 || building.trim().length < 2) {
+      setError("Indica dónde está el problema: lugar y edificio.");
+      return;
+    }
 
     setIsSubmitting(true);
     const alert = await createAlert(
-      { title: title.trim(), description: description.trim(), area, urgency, photoUri: photoUri ?? undefined },
+      {
+        title: title.trim(),
+        description: description.trim(),
+        area,
+        urgency,
+        location: location.trim(),
+        building: building.trim(),
+        photoUri: photoUri ?? undefined,
+      },
       user,
     );
     setIsSubmitting(false);
@@ -180,6 +203,20 @@ export function CreateAlertScreen() {
               value={description}
             />
           </View>
+          <AuthField
+            label="Lugar"
+            maxLength={120}
+            onChangeText={setLocation}
+            placeholder="Ej: Sala 201, baño del primer piso"
+            value={location}
+          />
+          <AuthField
+            label="Edificio"
+            maxLength={120}
+            onChangeText={setBuilding}
+            placeholder="Ej: Pabellón de Aulas A"
+            value={building}
+          />
           <View style={styles.field}>
             <Text style={styles.label}>Área responsable</Text>
             <View style={styles.chips}>

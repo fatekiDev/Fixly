@@ -7,7 +7,7 @@ import { FilterPills } from "@/components/FilterPills";
 import { IssueCard } from "@/components/IssueCard";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { colors, fontFamily, spacing } from "@/constants/theme";
-import type { IssueAlert } from "@/data/mockAlerts";
+import type { IssueAlert } from "@/types/alerts";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 

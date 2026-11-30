@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
@@ -6,7 +7,15 @@ import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { colors, fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
+import { apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
+
+// Respuesta de GET /api/alerts/stats/manager (agregación $match + $group en MongoDB).
+type ManagerStats = {
+  resolved: number;
+  approved: number;
+  averageDays: number | null;
+};
 
 const managerTabs: AppTab[] = [
   { href: "/manager", label: "Bandeja" },
@@ -17,6 +26,23 @@ export function ManagerHistoryScreen() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { alerts } = useAlerts();
+  const [stats, setStats] = useState<ManagerStats | null>(null);
+
+  // Se recalcula cada vez que cambian las alertas (por ejemplo, al resolver una).
+  useEffect(() => {
+    if (user?.role !== "manager") return;
+    let active = true;
+    apiRequest<ManagerStats>("/api/alerts/stats/manager")
+      .then((result) => {
+        if (active) setStats(result);
+      })
+      .catch(() => {
+        if (active) setStats(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [alerts, user?.role]);
 
   if (!user || user.role !== "manager") {
     return <Redirect href="/home" />;
@@ -61,9 +87,16 @@ export function ManagerHistoryScreen() {
               action={{ label: "Cerrar sesión", onPress: handleSignOut }}
             />
             <View style={styles.stats}>
-              <Stat value="24" label="Resueltos" />
-              <Stat value="1,8 d" label="Tiempo prom." />
-              <Stat value="21" label="Aprobados" />
+              <Stat value={stats ? String(stats.resolved) : "–"} label="Resueltos" />
+              <Stat
+                value={
+                  stats?.averageDays != null
+                    ? `${stats.averageDays.toLocaleString("es-CL")} d`
+                    : "–"
+                }
+                label="Tiempo prom."
+              />
+              <Stat value={stats ? String(stats.approved) : "–"} label="Aprobados" />
             </View>
             <Text style={styles.sectionTitle}>Casos recientes</Text>
           </View>

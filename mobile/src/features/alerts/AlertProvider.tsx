@@ -7,13 +7,14 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import type { AuthUser } from "@/data/mockUsers";
+import type { AuthUser } from "@/types/users";
 import {
   type AlertArea,
+  type AlertHistoryEntry,
   type AlertStatus,
   type AlertUrgency,
   type IssueAlert,
-} from "@/data/mockAlerts";
+} from "@/types/alerts";
 import { API_URL, apiRequest, uploadImage } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
 
@@ -22,6 +23,8 @@ type NewAlertInput = {
   description: string;
   area: AlertArea;
   urgency: AlertUrgency;
+  location: string;
+  building: string;
   photoUri?: string;
 };
 
@@ -37,11 +40,13 @@ type AlertContextValue = {
   moderateAlert: (id: string, valid: boolean) => Promise<void>;
   reviewClosure: (id: string, approved: boolean) => Promise<void>;
   reassignAlert: (id: string, area: AlertArea) => Promise<void>;
+  withdrawAlert: (id: string) => Promise<void>;
   getPoints: (userId: string) => number;
 };
 
 const AlertContext = createContext<AlertContextValue | undefined>(undefined);
-const INITIAL_POINTS: Record<string, number> = { "demo-member": 90 };
+// Todo miembro parte con 90 puntos y gana 10 por cada alerta con cierre aprobado.
+const INITIAL_POINTS = 90;
 
 type AlertRecord = Record<string, unknown>;
 
@@ -77,6 +82,9 @@ export function AlertProvider({ children }: PropsWithChildren) {
       evidenceUri: item.evidenceUrl
         ? toMediaUrl(String(item.evidenceUrl))
         : undefined,
+      history: Array.isArray(item.history)
+        ? (item.history as AlertHistoryEntry[])
+        : [],
     };
   }, []);
 
@@ -122,8 +130,8 @@ export function AlertProvider({ children }: PropsWithChildren) {
             description: input.description,
             area: input.area,
             urgency: input.urgency,
-            location: "Ubicación por informar",
-            building: "Universidad",
+            location: input.location,
+            building: input.building,
             ...(uploadedPhoto ? { photoId: uploadedPhoto.id } : {}),
           },
         });
@@ -207,6 +215,20 @@ export function AlertProvider({ children }: PropsWithChildren) {
     [refreshAlerts],
   );
 
+  const withdrawAlert = useCallback(async (id: string) => {
+    try {
+      await apiRequest(`/api/alerts/${id}`, { method: "DELETE" });
+      setAlerts((currentAlerts) => currentAlerts.filter((alert) => alert.id !== id));
+    } catch (actionError) {
+      setError(
+        actionError instanceof Error
+          ? actionError.message
+          : "No pudimos retirar la alerta.",
+      );
+      throw actionError;
+    }
+  }, []);
+
   const moderateAlert = useCallback(
     async (id: string, valid: boolean) => {
       try {
@@ -241,7 +263,7 @@ export function AlertProvider({ children }: PropsWithChildren) {
 
   const getPoints = useCallback(
     (userId: string) =>
-      (INITIAL_POINTS[userId] ?? 90) +
+      INITIAL_POINTS +
       alerts.filter(
         (alert) => alert.reporterId === userId && alert.status === "approved",
       ).length *
@@ -259,6 +281,7 @@ export function AlertProvider({ children }: PropsWithChildren) {
       acceptAlert,
       releaseAlert,
       reassignAlert,
+      withdrawAlert,
       resolveAlert,
       moderateAlert,
       reviewClosure,
@@ -273,6 +296,7 @@ export function AlertProvider({ children }: PropsWithChildren) {
       acceptAlert,
       releaseAlert,
       reassignAlert,
+      withdrawAlert,
       resolveAlert,
       moderateAlert,
       reviewClosure,

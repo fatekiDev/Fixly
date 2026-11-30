@@ -8,7 +8,7 @@ import {
   useEffect,
   type PropsWithChildren,
 } from "react";
-import type { AuthUser } from "@/data/mockUsers";
+import type { AuthUser } from "@/types/users";
 import { apiRequest, getStoredToken, setStoredToken } from "@/features/api/apiClient";
 import { getExpoPushToken } from "@/features/notifications/pushNotifications";
 

@@ -1,19 +1,54 @@
+import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AuthenticatedImage } from "@/components/AuthenticatedImage";
 import { AppScreen } from "@/components/AppScreen";
 import { InfoBanner } from "@/components/InfoBanner";
+import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { colors, fontFamily, radii, spacing } from "@/constants/theme";
-import type { IssueAlert } from "@/data/mockAlerts";
+import type { AlertHistoryEntry, IssueAlert } from "@/types/alerts";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 
 export function MemberAlertDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { alerts } = useAlerts();
+  const { alerts, withdrawAlert } = useAlerts();
   const alert = alerts.find((item) => item.id === id);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  // Solo se puede retirar mientras nadie la ha revisado (misma regla que la API).
+  const canWithdraw =
+    alert?.status === "new" && alert.moderationStatus === "pending";
+
+  const handleWithdraw = () => {
+    if (!alert) return;
+    Alert.alert(
+      "Retirar alerta",
+      "La alerta se eliminará y no podrá recuperarse.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Retirar",
+          style: "destructive",
+          onPress: async () => {
+            setIsWithdrawing(true);
+            try {
+              await withdrawAlert(alert.id);
+              router.replace("/member");
+            } catch (error) {
+              Alert.alert(
+                "No pudimos retirar la alerta",
+                error instanceof Error ? error.message : "Inténtalo nuevamente.",
+              );
+            } finally {
+              setIsWithdrawing(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <AppScreen>
@@ -56,36 +91,58 @@ export function MemberAlertDetailScreen() {
               ? "El cierre fue aprobado y ya sumaste 10 puntos."
               : "Ganarás +10 puntos cuando el administrador apruebe el cierre."}
           </InfoBanner>
+          {canWithdraw ? (
+            <PrimaryButton
+              label="Retirar alerta"
+              loading={isWithdrawing}
+              onPress={handleWithdraw}
+              variant="danger"
+            />
+          ) : null}
         </>
       )}
     </AppScreen>
   );
 }
 
+const EVENT_LABELS: Record<AlertHistoryEntry["type"], (entry: AlertHistoryEntry) => string> = {
+  created: () => "Publicada",
+  moderation_approved: () => "Aprobada por administración",
+  moderation_declined: () => "Declinada por administración",
+  accepted: (entry) => `Aceptada por ${entry.actorName}`,
+  released: (entry) => `Liberada por ${entry.actorName}`,
+  reassigned: (entry) => entry.note ?? "Derivada a otra área",
+  resolved: (entry) => `Resuelta por ${entry.actorName}`,
+  closure_approved: () => "Cierre aprobado · +10 puntos",
+  closure_rejected: () => "Cierre rechazado: el encargado debe continuar",
+};
+
+const PENDING_STEPS: Partial<Record<IssueAlert["status"], string[]>> = {
+  new: ["Aceptada por encargado", "Resuelta", "Cierre aprobado por el admin"],
+  in_progress: ["Resuelta", "Cierre aprobado por el admin"],
+  awaiting_review: ["Cierre aprobado por el admin"],
+};
+
+// Línea de tiempo: los pasos cumplidos vienen del historial embebido en la alerta
+// (con fecha y responsable); los que faltan se muestran en gris.
 function Timeline({ alert }: { alert: IssueAlert }) {
-  const accepted =
-    alert.status === "in_progress" ||
-    alert.status === "awaiting_review" ||
-    alert.status === "approved";
-  const resolved = alert.status === "awaiting_review" || alert.status === "approved";
-  const approved = alert.status === "approved";
   const steps = [
-    { label: "Publicada", complete: alert.status !== "declined" },
-    {
-      label: alert.managerName
-        ? `Aceptada por ${alert.managerName} (${alert.area})`
-        : "Aceptada por encargado",
-      complete: accepted,
-    },
-    { label: "En atención", complete: accepted },
-    { label: "Resuelta", complete: resolved },
-    { label: "Puntos aprobados por el admin", complete: approved },
+    ...alert.history.map((entry) => ({
+      label: EVENT_LABELS[entry.type](entry),
+      detail: dateTimeLabel(entry.at),
+      complete: true,
+    })),
+    ...(PENDING_STEPS[alert.status] ?? []).map((label) => ({
+      label,
+      detail: "",
+      complete: false,
+    })),
   ];
 
   return (
     <View style={styles.timeline}>
       {steps.map((step, index) => (
-        <View key={step.label} style={styles.timelineRow}>
+        <View key={`${step.label}-${index}`} style={styles.timelineRow}>
           <View style={styles.timelineMarker}>
             <View style={[styles.dot, step.complete && styles.dotComplete]}>
               {step.complete ? <Text style={styles.check}>✓</Text> : null}
@@ -99,13 +156,25 @@ function Timeline({ alert }: { alert: IssueAlert }) {
               />
             ) : null}
           </View>
-          <Text style={[styles.stepLabel, !step.complete && styles.stepPending]}>
-            {step.label}
-          </Text>
+          <View style={styles.stepText}>
+            <Text style={[styles.stepLabel, !step.complete && styles.stepPending]}>
+              {step.label}
+            </Text>
+            {step.detail ? <Text style={styles.stepDetail}>{step.detail}</Text> : null}
+          </View>
         </View>
       ))}
     </View>
   );
+}
+
+function dateTimeLabel(timestamp: number) {
+  return new Date(timestamp).toLocaleString("es-CL", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function relativeDate(timestamp: number) {
@@ -115,9 +184,10 @@ function relativeDate(timestamp: number) {
   }
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return `hoy hace ${hours} h`;
+    return `hace ${hours} h`;
   }
-  return "hace varios días";
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "ayer" : `hace ${days} días`;
 }
 
 const styles = StyleSheet.create({
@@ -225,8 +295,16 @@ const styles = StyleSheet.create({
   connectorComplete: {
     backgroundColor: colors.primary,
   },
-  stepLabel: {
+  stepText: {
     flex: 1,
+    paddingBottom: spacing.sm,
+  },
+  stepDetail: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+  },
+  stepLabel: {
     color: colors.text,
     fontFamily: fontFamily.regular,
     fontSize: 16,

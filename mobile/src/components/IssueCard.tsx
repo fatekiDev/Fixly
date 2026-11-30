@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from "react-native";
-import type { IssueAlert } from "@/data/mockAlerts";
+import type { IssueAlert } from "@/types/alerts";
 import { colors, fontFamily, radii, spacing } from "@/constants/theme";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AuthenticatedImage } from "@/components/AuthenticatedImage";
