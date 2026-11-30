@@ -1,0 +1,7 @@
+# Credenciales y variables locales: nunca se suben al repositorio
+.env
+.env.local
+*.env.local.bak
+
+node_modules/
+database/output/
