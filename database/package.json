@@ -1,0 +1,24 @@
+{
+  "name": "fixly-database",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Esquemas, datos de prueba, consultas e índices de la base NoSQL de Fixly (MongoDB).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "schema": "node schema/apply-schema.js",
+    "schema:invalid": "node schema/invalid-insert.js",
+    "seed": "node seed/seed.js",
+    "queries": "node queries/screen-queries.js",
+    "aggregations": "node queries/aggregations.js",
+    "indexes": "node queries/indexes.js",
+    "all": "npm run schema && npm run seed && npm run indexes && npm run queries && npm run aggregations && npm run schema:invalid"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.6.1",
+    "mongodb": "^6.20.0"
+  }
+}
