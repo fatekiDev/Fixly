@@ -92,9 +92,14 @@ La API implementa cuentas, alertas, moderación, revisión de cierres, puntos, i
 Fixly/
 ├── mobile/     # App móvil React Native + Expo
 ├── backend/    # API REST con Node.js, Express y MongoDB
-├── docs/       # Wireframes, guía de diseño y bitácora
+├── database/   # Base NoSQL: validaciones $jsonSchema, datos de prueba, consultas e índices
+├── docs/       # Wireframes, guía de diseño, bitácora e informe bd-nosql.md
 └── README.md
 ```
+
+## Base de datos NoSQL
+
+El modelo documental de MongoDB (colecciones, validación, datos de prueba, consultas por pantalla e índices) está documentado en [docs/bd-nosql.md](docs/bd-nosql.md) y los scripts en [database/](database/).
 
 ## Cómo correr la app
 
@@ -127,11 +132,11 @@ Las notificaciones se envían a encargados cuando llega una alerta de su área, 
 
 Las notificaciones remotas requieren un development build; Expo Go no las admite en Android. Para iOS se necesita una cuenta Apple Developer para crear las credenciales APNs.
 
-Cuentas de prueba locales (clave `1234`): `miembro@fixly.cl`, `pedro@fixly.cl`, `aseo@fixly.cl`, `ti@fixly.cl`, `mantenimiento@fixly.cl`, `construccion@fixly.cl` y `admin@fixly.cl`. Cada cuenta de encargado solo recibe alertas de su área.
+La base de la app (`Fixly`) no trae datos de prueba: los miembros se registran desde la app y las cuentas de encargado o administrador se crean con `npm run create-user` (ver [backend/README.md](backend/README.md)). Cada cuenta de encargado solo recibe alertas de su área.
 
 ### Backend API
 
-Consulta la [guía del backend](backend/README.md) para configurar MongoDB, iniciar la API, cargar las cuentas demo y crear cuentas de encargado o administrador.
+Consulta la [guía del backend](backend/README.md) para configurar MongoDB, iniciar la API y crear cuentas de encargado o administrador.
 
 ## Contexto
 
