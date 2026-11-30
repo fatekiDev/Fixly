@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Alert } from "../models/Alert.js";
+import { Alert, historyEvent } from "../models/Alert.js";
 import { User } from "../models/User.js";
 import { Upload } from "../models/Upload.js";
 import { HttpError } from "../utils/HttpError.js";
@@ -13,6 +13,7 @@ import {
 } from "../schemas/alertSchemas.js";
 import { closureUpdate, moderationUpdate } from "../domain/alertWorkflow.js";
 import { dispatchPushNotification } from "../services/pushNotifications.js";
+import { deleteUploadFile } from "./uploadController.js";
 
 function canViewAlert(alert, user) {
   const reporterId = alert.reporterId?._id?.toString() ?? alert.reporterId?.toString();
@@ -50,6 +51,12 @@ function serializeAlert(alert) {
     : result.evidenceUrl;
   delete result.photoMediaId;
   delete result.evidenceMediaId;
+  result.history = (alert.history ?? []).map((entry) => ({
+    type: entry.type,
+    at: entry.at?.getTime(),
+    actorName: entry.actorName,
+    ...(entry.note ? { note: entry.note } : {}),
+  }));
   result.createdAt = alert.createdAt?.getTime();
   delete result._id;
   delete result.__v;
@@ -115,6 +122,7 @@ export async function createAlert(request, response) {
     reporterId: request.user.id,
     status: "new",
     moderationStatus: "pending",
+    history: [historyEvent("created", request.user)],
   });
   const populated = await populateAlert(Alert.findById(alert.id));
   await dispatchPushNotification(
@@ -138,7 +146,10 @@ export async function acceptAlert(request, response) {
   }
   const alert = await Alert.findOneAndUpdate(
     { _id: alertToAccept.id, status: "new" },
-    { $set: { status: "in_progress", managerId: request.user.id } },
+    {
+      $set: { status: "in_progress", managerId: request.user.id },
+      $push: { history: historyEvent("accepted", request.user) },
+    },
     { new: true, runValidators: true },
   );
   if (!alert) {
@@ -171,7 +182,17 @@ export async function reassignAlert(request, response) {
 
   const alert = await Alert.findOneAndUpdate(
     { _id: request.params.id, area: request.user.area, status: "new" },
-    { $set: { area: input.area }, $unset: { managerId: 1 } },
+    {
+      $set: { area: input.area },
+      $unset: { managerId: 1 },
+      $push: {
+        history: historyEvent(
+          "reassigned",
+          request.user,
+          `Derivada de ${request.user.area} a ${input.area}`,
+        ),
+      },
+    },
     { new: true, runValidators: true },
   );
   if (!alert) {
@@ -201,7 +222,11 @@ export async function reassignAlert(request, response) {
 export async function releaseAlert(request, response) {
   const alert = await Alert.findOneAndUpdate(
     { _id: request.params.id, status: "in_progress", managerId: request.user.id },
-    { $set: { status: "new" }, $unset: { managerId: 1 } },
+    {
+      $set: { status: "new" },
+      $unset: { managerId: 1 },
+      $push: { history: historyEvent("released", request.user) },
+    },
     { new: true, runValidators: true },
   );
   if (!alert) {
@@ -235,6 +260,7 @@ export async function resolveAlert(request, response) {
         status: "awaiting_review",
         evidenceMediaId: input.evidenceId,
       },
+      $push: { history: historyEvent("resolved", request.user) },
     },
     { new: true, runValidators: true },
   );
@@ -271,7 +297,15 @@ export async function moderateAlert(request, response) {
   const update = moderationUpdate(currentAlert, input.valid);
   const alert = await Alert.findOneAndUpdate(
     { _id: currentAlert.id, moderationStatus: "pending", status: "new" },
-    { $set: update },
+    {
+      $set: update,
+      $push: {
+        history: historyEvent(
+          input.valid ? "moderation_approved" : "moderation_declined",
+          request.user,
+        ),
+      },
+    },
     { new: true, runValidators: true },
   );
   if (!alert) {
@@ -299,7 +333,15 @@ export async function reviewClosure(request, response) {
   const update = closureUpdate(currentAlert, input.approved);
   const alert = await Alert.findOneAndUpdate(
     { _id: currentAlert.id, status: "awaiting_review" },
-    { $set: update },
+    {
+      $set: update,
+      $push: {
+        history: historyEvent(
+          input.approved ? "closure_approved" : "closure_rejected",
+          request.user,
+        ),
+      },
+    },
     { new: true, runValidators: true },
   );
   if (!alert) {
@@ -335,4 +377,81 @@ export async function getMemberPoints(request, response) {
     status: "approved",
   })) * 10;
   response.json({ userId, points });
+}
+
+// M3 Detalle → "Retirar alerta": el miembro elimina su propia alerta
+// solo mientras nadie la ha revisado (pendiente de moderación y sin encargado).
+export async function deleteAlert(request, response) {
+  if (!mongoose.isValidObjectId(request.params.id)) {
+    throw new HttpError(400, "El identificador de la alerta no es válido.");
+  }
+  const alert = await Alert.findOneAndDelete({
+    _id: request.params.id,
+    reporterId: request.user.id,
+    status: "new",
+    moderationStatus: "pending",
+  });
+  if (!alert) {
+    const exists = await Alert.exists({ _id: request.params.id });
+    if (!exists) {
+      throw new HttpError(404, "No encontramos esta alerta.");
+    }
+    throw new HttpError(
+      409,
+      "Solo puedes retirar tus alertas mientras siguen pendientes de revisión.",
+    );
+  }
+  if (alert.photoMediaId) {
+    await deleteUploadFile(alert.photoMediaId);
+  }
+  response.status(204).end();
+}
+
+// E3 Bitácora: estadísticas reales del encargado calculadas con una agregación
+// (casos resueltos, aprobados y días promedio entre la creación y la resolución).
+export async function getManagerStats(request, response) {
+  const [stats] = await Alert.aggregate([
+    {
+      $match: {
+        managerId: request.user._id,
+        status: { $in: ["awaiting_review", "approved"] },
+      },
+    },
+    {
+      $set: {
+        resolvedAt: {
+          $let: {
+            vars: {
+              found: {
+                $first: {
+                  $filter: {
+                    input: "$history",
+                    cond: { $eq: ["$$this.type", "resolved"] },
+                  },
+                },
+              },
+            },
+            in: "$$found.at",
+          },
+        },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        resolved: { $sum: 1 },
+        approved: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] } },
+        averageMs: { $avg: { $subtract: ["$resolvedAt", "$createdAt"] } },
+      },
+    },
+  ]);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  response.json({
+    resolved: stats?.resolved ?? 0,
+    approved: stats?.approved ?? 0,
+    averageDays:
+      stats?.averageMs != null
+        ? Math.round((stats.averageMs / DAY_MS) * 10) / 10
+        : null,
+  });
 }

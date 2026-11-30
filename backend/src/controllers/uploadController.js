@@ -89,3 +89,11 @@ export async function getImage(request, response) {
     }
   });
 }
+
+// Elimina el documento de la imagen y su archivo en disco (por ejemplo, al retirar una alerta).
+export async function deleteUploadFile(uploadId) {
+  const upload = await Upload.findByIdAndDelete(uploadId);
+  if (upload) {
+    await unlink(path.join(uploadsDirectory, upload.filename)).catch(() => {});
+  }
+}

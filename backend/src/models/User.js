@@ -31,6 +31,9 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// E2 Derivar alerta y Admin Usuarios: encargados por área y listado ordenado.
+userSchema.index({ role: 1, area: 1, name: 1 });
+
 userSchema.pre("save", async function hashPassword() {
   if (this.isModified("passwordHash")) {
     this.passwordHash = await bcrypt.hash(this.passwordHash, 12);

@@ -2,7 +2,9 @@ import { Router } from "express";
 import {
   acceptAlert,
   createAlert,
+  deleteAlert,
   getAlert,
+  getManagerStats,
   getMemberPoints,
   listAlerts,
   listPendingClosures,
@@ -24,6 +26,7 @@ router.post("/", requireRole("member"), createAlert);
 router.get("/moderation/pending", requireRole("admin"), listPendingModeration);
 router.get("/closures/pending", requireRole("admin"), listPendingClosures);
 router.get("/points/:userId", getMemberPoints);
+router.get("/stats/manager", requireRole("manager"), getManagerStats);
 router.post("/:id/accept", requireRole("manager"), acceptAlert);
 router.post("/:id/reassign", requireRole("manager"), reassignAlert);
 router.post("/:id/release", requireRole("manager"), releaseAlert);
@@ -31,5 +34,6 @@ router.post("/:id/resolve", requireRole("manager"), resolveAlert);
 router.post("/:id/moderation", requireRole("admin"), moderateAlert);
 router.post("/:id/review", requireRole("admin"), reviewClosure);
 router.get("/:id", getAlert);
+router.delete("/:id", requireRole("member"), deleteAlert);
 
 export default router;

@@ -381,4 +381,53 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   const points = await api(`/api/alerts/points/${memberId}`, { token: memberToken });
   assert.equal(points.status, 200);
   assert.equal(points.data.points, 100);
+
+  // Historial embebido: cada paso del flujo quedó registrado en orden.
+  assert.deepEqual(
+    reviewed.data.alert.history.map((entry) => entry.type),
+    ["created", "accepted", "resolved", "closure_approved"],
+  );
+  assert.ok(reviewed.data.alert.history.every((entry) => typeof entry.at === "number"));
+
+  // E3 Bitácora: estadísticas calculadas con agregación.
+  const managerStats = await api("/api/alerts/stats/manager", { token: managerToken });
+  assert.equal(managerStats.status, 200);
+  assert.equal(managerStats.data.resolved, 1);
+  assert.equal(managerStats.data.approved, 1);
+  assert.equal(typeof managerStats.data.averageDays, "number");
+
+  // M3 Retirar alerta: solo el dueño y solo mientras está pendiente.
+  const toWithdraw = await api("/api/alerts", {
+    method: "POST",
+    token: memberToken,
+    body: {
+      title: "Integration broken blind",
+      description: "The roller blind in room 208 cannot be lowered.",
+      area: "Mantenimiento",
+      urgency: "low",
+      location: "Room 208",
+      building: "Building A",
+    },
+  });
+  assert.equal(toWithdraw.status, 201);
+  createdAlertIds.push(toWithdraw.data.alert.id);
+  const withdrawByManager = await api(`/api/alerts/${toWithdraw.data.alert.id}`, {
+    method: "DELETE",
+    token: managerToken,
+  });
+  assert.equal(withdrawByManager.status, 403);
+  const withdrawApproved = await api(`/api/alerts/${alertId}`, {
+    method: "DELETE",
+    token: memberToken,
+  });
+  assert.equal(withdrawApproved.status, 409);
+  const withdrawn = await api(`/api/alerts/${toWithdraw.data.alert.id}`, {
+    method: "DELETE",
+    token: memberToken,
+  });
+  assert.equal(withdrawn.status, 204);
+  const afterWithdraw = await api(`/api/alerts/${toWithdraw.data.alert.id}`, {
+    token: memberToken,
+  });
+  assert.equal(afterWithdraw.status, 404);
 });

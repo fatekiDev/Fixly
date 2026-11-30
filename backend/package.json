@@ -10,7 +10,6 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "create-user": "node scripts/createUser.js",
-    "seed-demo": "node scripts/seedDemo.js",
     "test": "node --test test/alertWorkflow.test.js test/authSchemas.test.js test/health.test.js",
     "test:integration": "node --test integration/mongoApi.integration.js"
   },

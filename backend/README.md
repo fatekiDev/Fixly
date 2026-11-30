@@ -63,13 +63,7 @@ npm run create-user
 
 Retira esas variables del `.env` después de crear la cuenta. Las contraseñas se guardan usando bcrypt; el endpoint público nunca permite asignar roles privilegiados.
 
-Para cargar las cuentas y alertas demo usadas por la app móvil:
-
-```powershell
-npm run seed-demo
-```
-
-Las cuentas demo (`miembro@fixly.cl`, `pedro@fixly.cl`, `aseo@fixly.cl`, `ti@fixly.cl`, `mantenimiento@fixly.cl`, `construccion@fixly.cl`, `admin@fixly.cl`) usan clave `1234`. Cada cuenta de encargado está asociada a su área. Si existe la cuenta antigua `encargado@fixly.cl`, el seed la migra a `mantenimiento@fixly.cl` conservando su identificador y contraseña. El script no elimina datos existentes y solo crea o actualiza las cuentas y alertas demo.
+Esta base guarda solo datos reales. Los datos de prueba del avance de base de datos se cargan en una base separada (`fixly_avance`) con los scripts de [database/](../database/); ver [docs/bd-nosql.md](../docs/bd-nosql.md).
 
 ## Rutas
 
@@ -90,6 +84,8 @@ Todas las respuestas de error usan `{ "error": "..." }`. Las rutas protegidas re
 | GET | `/api/auth/me` | Autenticado |
 | GET | `/api/alerts` | Autenticado; filtra por rol |
 | POST | `/api/alerts` | Miembro; `photoId` es opcional |
+| DELETE | `/api/alerts/:id` | Miembro dueño; solo mientras está pendiente de moderación |
+| GET | `/api/alerts/stats/manager` | Encargado; estadísticas de su bitácora (agregación) |
 | GET | `/api/alerts/:id` | Dueño, encargado del área o admin |
 | POST | `/api/alerts/:id/accept` | Encargado |
 | POST | `/api/alerts/:id/reassign` | Encargado; `{ "area": "TI" }`; deriva una alerta nueva a otra área |
