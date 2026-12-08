@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import type { PropsWithChildren } from "react";
 import {
   Pressable,
@@ -6,7 +7,7 @@ import {
   View,
 } from "react-native";
 import type { IssueAlert } from "@/types/alerts";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AuthenticatedImage } from "@/components/AuthenticatedImage";
 
@@ -22,6 +23,7 @@ export function IssueCard({
   showReporter = false,
   children,
 }: IssueCardProps) {
+  const styles = useThemedStyles(createStyles);
   const summary = showReporter
     ? `${alert.reporterName} · ${timeAgo(alert.createdAt)} · ${alert.location}`
     : `${alert.location} · ${alert.area}`;
@@ -83,7 +85,8 @@ export function timeAgo(timestamp: number) {
   return days === 1 ? "ayer" : `hace ${days} días`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     gap: spacing.md,
     borderRadius: radii.card,
@@ -142,3 +145,4 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
 });
+}

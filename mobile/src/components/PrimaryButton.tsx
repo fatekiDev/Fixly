@@ -1,5 +1,6 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily, radii } from "@/constants/theme";
+import { fontFamily, radii } from "@/constants/theme";
 
 type PrimaryButtonProps = {
   label: string;
@@ -16,6 +17,8 @@ export function PrimaryButton({
   loading = false,
   variant = "primary",
 }: PrimaryButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const buttonStyle =
     variant === "outline"
       ? styles.outline
@@ -32,7 +35,7 @@ export function PrimaryButton({
     variant === "primary" ? styles.pressed : styles.secondaryPressed;
   const spinnerColor =
     variant === "primary"
-      ? colors.surface
+      ? colors.primaryText
       : variant === "danger"
         ? colors.danger
         : colors.primary;
@@ -57,7 +60,8 @@ export function PrimaryButton({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   button: {
     minHeight: 54,
     alignItems: "center",
@@ -112,8 +116,9 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   label: {
-    color: colors.surface,
+    color: colors.primaryText,
     fontFamily: fontFamily.semiBold,
     fontSize: 17,
   },
 });
+}

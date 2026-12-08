@@ -41,12 +41,9 @@ type AlertContextValue = {
   reviewClosure: (id: string, approved: boolean) => Promise<void>;
   reassignAlert: (id: string, area: AlertArea) => Promise<void>;
   withdrawAlert: (id: string) => Promise<void>;
-  getPoints: (userId: string) => number;
 };
 
 const AlertContext = createContext<AlertContextValue | undefined>(undefined);
-// Todo miembro parte con 90 puntos y gana 10 por cada alerta con cierre aprobado.
-const INITIAL_POINTS = 90;
 
 type AlertRecord = Record<string, unknown>;
 
@@ -261,16 +258,6 @@ export function AlertProvider({ children }: PropsWithChildren) {
     [refreshAlerts],
   );
 
-  const getPoints = useCallback(
-    (userId: string) =>
-      INITIAL_POINTS +
-      alerts.filter(
-        (alert) => alert.reporterId === userId && alert.status === "approved",
-      ).length *
-        10,
-    [alerts],
-  );
-
   const value = useMemo(
     () => ({
       alerts,
@@ -285,7 +272,6 @@ export function AlertProvider({ children }: PropsWithChildren) {
       resolveAlert,
       moderateAlert,
       reviewClosure,
-      getPoints,
     }),
     [
       alerts,
@@ -300,7 +286,6 @@ export function AlertProvider({ children }: PropsWithChildren) {
       resolveAlert,
       moderateAlert,
       reviewClosure,
-      getPoints,
     ],
   );
 

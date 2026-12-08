@@ -1,3 +1,4 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import {
@@ -11,7 +12,7 @@ import {
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import type { AuthUser } from "@/types/users";
 import { ROLE_LABELS } from "@/types/users";
 import { apiRequest } from "@/features/api/apiClient";
@@ -24,6 +25,8 @@ const adminTabs: AppTab[] = [
 ];
 
 export function AdminUsersScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { user } = useAuth();
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,7 +130,8 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   list: {
     flex: 1,
   },
@@ -208,3 +212,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 });
+}

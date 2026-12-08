@@ -12,6 +12,7 @@ import {
   resolveAlertSchema,
 } from "../schemas/alertSchemas.js";
 import { closureUpdate, moderationUpdate } from "../domain/alertWorkflow.js";
+import { calculateMemberPoints } from "../domain/memberPoints.js";
 import { dispatchPushNotification } from "../services/pushNotifications.js";
 import { deleteUploadFile } from "./uploadController.js";
 
@@ -372,10 +373,11 @@ export async function getMemberPoints(request, response) {
   if (!user) {
     throw new HttpError(404, "No encontramos este usuario.");
   }
-  const points = 90 + (await Alert.countDocuments({
+  const approvedClosures = await Alert.countDocuments({
     reporterId: userId,
     status: "approved",
-  })) * 10;
+  });
+  const points = calculateMemberPoints(approvedClosures);
   response.json({ userId, points });
 }
 

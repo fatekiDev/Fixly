@@ -49,7 +49,7 @@ await withDatabase(async (db) => {
       .toArray(),
   );
 
-  // M4 Perfil y puntos — puntos del miembro: 90 iniciales + 10 por cada alerta con cierre aprobado,
+  // M4 Perfil y puntos — puntos del miembro: 10 por cada alerta con cierre aprobado,
   // y un resumen de sus alertas por estado.
   show(
     "M4 Perfil y puntos · puntos y alertas por estado ($match + $group)",
@@ -65,7 +65,7 @@ await withDatabase(async (db) => {
             aprobadas: { $sum: { $cond: [{ $eq: ["$_id", "approved"] }, "$cantidad", 0] } },
           },
         },
-        { $project: { _id: 0, porEstado: 1, aprobadas: 1, puntos: { $add: [90, { $multiply: ["$aprobadas", 10] }] } } },
+        { $project: { _id: 0, porEstado: 1, aprobadas: 1, puntos: { $multiply: ["$aprobadas", 10] } } },
       ])
       .toArray(),
   );
@@ -97,7 +97,7 @@ await withDatabase(async (db) => {
             _id: 0,
             miembro: "$miembro.name",
             aprobadas: 1,
-            puntos: { $add: [90, { $multiply: ["$aprobadas", 10] }] },
+            puntos: { $multiply: ["$aprobadas", 10] },
           },
         },
         { $sort: { puntos: -1, miembro: 1 } },

@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,11 +8,12 @@ import { AppScreen } from "@/components/AppScreen";
 import { InfoBanner } from "@/components/InfoBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import type { AlertHistoryEntry, IssueAlert } from "@/types/alerts";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 
 export function MemberAlertDetailScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { alerts, withdrawAlert } = useAlerts();
@@ -126,6 +128,7 @@ const PENDING_STEPS: Partial<Record<IssueAlert["status"], string[]>> = {
 // Línea de tiempo: los pasos cumplidos vienen del historial embebido en la alerta
 // (con fecha y responsable); los que faltan se muestran en gris.
 function Timeline({ alert }: { alert: IssueAlert }) {
+  const styles = useThemedStyles(createStyles);
   const steps = [
     ...alert.history.map((entry) => ({
       label: EVENT_LABELS[entry.type](entry),
@@ -190,7 +193,8 @@ function relativeDate(timestamp: number) {
   return days === 1 ? "ayer" : `hace ${days} días`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   back: {
     alignSelf: "flex-start",
     minHeight: 48,
@@ -276,13 +280,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 9,
-    backgroundColor: "#CBD5E1",
+    backgroundColor: colors.border,
   },
   dotComplete: {
     backgroundColor: colors.primary,
   },
   check: {
-    color: colors.surface,
+    color: colors.primaryText,
     fontFamily: fontFamily.bold,
     fontSize: 11,
     lineHeight: 14,
@@ -290,7 +294,7 @@ const styles = StyleSheet.create({
   connector: {
     flex: 1,
     width: 2,
-    backgroundColor: "#CBD5E1",
+    backgroundColor: colors.border,
   },
   connectorComplete: {
     backgroundColor: colors.primary,
@@ -310,7 +314,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   stepPending: {
-    color: "#94A3B8",
+    color: colors.textSecondary,
   },
   empty: {
     borderRadius: radii.card,
@@ -323,3 +327,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

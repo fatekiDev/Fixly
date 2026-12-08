@@ -1,5 +1,6 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily, spacing } from "@/constants/theme";
+import { fontFamily, spacing } from "@/constants/theme";
 
 type ScreenTitleProps = {
   title: string;
@@ -11,6 +12,7 @@ type ScreenTitleProps = {
 };
 
 export function ScreenTitle({ title, subtitle, action }: ScreenTitleProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
@@ -30,7 +32,8 @@ export function ScreenTitle({ title, subtitle, action }: ScreenTitleProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
@@ -67,3 +70,4 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
 });
+}

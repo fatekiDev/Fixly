@@ -1,5 +1,6 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 
 export type FilterOption<T extends string> = {
   value: T;
@@ -17,6 +18,7 @@ export function FilterPills<T extends string>({
   selected,
   onSelect,
 }: FilterPillsProps<T>) {
+  const styles = useThemedStyles(createStyles);
   return (
     <ScrollView
       horizontal
@@ -44,7 +46,8 @@ export function FilterPills<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: spacing.sm,
     paddingRight: spacing.md,
@@ -64,11 +67,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   label: {
-    color: "#475569",
+    color: colors.textSecondary,
     fontFamily: fontFamily.medium,
     fontSize: 14,
   },
   labelActive: {
-    color: colors.surface,
+    color: colors.primaryText,
   },
 });
+}

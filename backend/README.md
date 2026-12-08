@@ -43,7 +43,21 @@ La API queda en `http://localhost:3000`. Confirma la conexión de la API y Mongo
 Invoke-RestMethod http://localhost:3000/api/health
 ```
 
-Debe responder `status: ok` y `database: connected`. Si trabajas desde un teléfono con Expo Go, configura la IP local del computador en `EXPO_PUBLIC_API_URL` y en `CLIENT_ORIGINS` cuando uses Expo Web; `localhost` en el teléfono apunta al teléfono, no al computador.
+Debe responder `status: ok` y `database: connected`. La app móvil detecta la IP del computador desde el servidor de Expo; si no logra conectarse, configura `EXPO_PUBLIC_API_URL` en `mobile/.env.local` con esa IP y el puerto `3000`. En Expo Web, agrega el origen correspondiente a `CLIENT_ORIGINS`. `localhost` en el teléfono apunta al teléfono, no al computador.
+
+### Probar desde un teléfono con Expo Go
+
+1. Deja la API ejecutándose en una terminal desde `backend/`. Si `backend/.env` ya existe, no lo reemplaces con el archivo de ejemplo.
+2. Conecta el teléfono y el computador a la misma red Wi-Fi. Comprueba primero `/api/health` desde el computador.
+3. En otra terminal, desde `mobile/`, ejecuta:
+
+   ```powershell
+   npx expo start --go --host lan
+   ```
+
+4. Escanea el QR con Expo Go. Durante el desarrollo, la app detecta la dirección del computador que sirve Expo y usa el puerto `3000` para la API. Si no logra conectarse, revisa que el firewall de Windows permita Node.js y que ambos dispositivos sigan en la misma red.
+
+Esta configuración expone la API solo a la red local para la prueba; MongoDB continúa conectado desde el backend y no se debe abrir el puerto de MongoDB al teléfono ni a Internet. Para la entrega se debe agregar a la bitácora la URL pública de la API desplegada y comprobar que las imágenes subidas se guarden en almacenamiento persistente.
 
 Para detener MongoDB sin borrar los datos:
 
@@ -55,13 +69,15 @@ Los datos están en un volumen persistente. Para eliminar también la base local
 
 ## Crear usuarios de gestión
 
-El registro público solo crea miembros. Para dar permisos de encargado o administrador, configura temporalmente `NEW_USER_NAME`, `NEW_USER_EMAIL`, `NEW_USER_PASSWORD` y `NEW_USER_ROLE` en el `.env` local. Para rol `manager`, añade `NEW_USER_AREA` con uno de estos valores: `Aseo`, `TI`, `Mantenimiento` o `Construcción`. Luego ejecuta:
+El registro desde la app crea miembros. Para crear un encargado o administrador, abre otra terminal desde `backend/` y ejecuta:
 
 ```powershell
 npm run create-user
 ```
 
-Retira esas variables del `.env` después de crear la cuenta. Las contraseñas se guardan usando bcrypt; el endpoint público nunca permite asignar roles privilegiados.
+Escribe el nombre, el correo y el rol que te pida el programa. Si eliges `manager`, selecciona también el área (`Aseo`, `TI`, `Mantenimiento` o `Construcción`). El programa crea una contraseña temporal aleatoria y la muestra una sola vez: guárdala para iniciar sesión y no la subas a Git. Repite el comando para crear cada cuenta de gestión. El programa usa la conexión configurada en `backend/.env`; no compartas ese archivo.
+
+También se pueden proporcionar las variables `NEW_USER_NAME`, `NEW_USER_EMAIL`, `NEW_USER_PASSWORD` y `NEW_USER_ROLE` en el entorno para automatizar la creación. Para rol `manager`, añade `NEW_USER_AREA`. Las contraseñas se guardan con bcrypt; el registro público nunca permite asignar roles privilegiados.
 
 Esta base guarda solo datos reales. Los datos de prueba del avance de base de datos se cargan en una base separada (`fixly_avance`) con los scripts de [database/](../database/); ver [docs/bd-nosql.md](../docs/bd-nosql.md).
 
@@ -97,7 +113,7 @@ Todas las respuestas de error usan `{ "error": "..." }`. Las rutas protegidas re
 | POST | `/api/alerts/:id/review` | Admin; `{ "approved": true|false }` |
 | GET | `/api/alerts/points/:userId` | Dueño o admin |
 
-Las imágenes JPG, PNG y WebP se suben como multipart a `POST /api/uploads?kind=report|evidence` con el campo `file`. El máximo es 5 MB; el servidor valida tipo MIME y firma del archivo, genera un nombre aleatorio, y protege la descarga con autenticación y permisos de alerta. El registro de la alerta recibe el `photoId` retornado por la subida; resolver una alerta requiere el `evidenceId`. Los archivos se guardan en `backend/uploads/`, que está excluido de Git; en producción debe montarse un volumen persistente o reemplazarse por almacenamiento de objetos. Los puntos se calculan a partir de alertas aprobadas (90 iniciales y 10 por cierre aprobado).
+Las imágenes JPG, PNG y WebP se suben como multipart a `POST /api/uploads?kind=report|evidence` con el campo `file`. El máximo es 5 MB; el servidor valida tipo MIME y firma del archivo, genera un nombre aleatorio, y protege la descarga con autenticación y permisos de alerta. El registro de la alerta recibe el `photoId` retornado por la subida; resolver una alerta requiere el `evidenceId`. Los archivos se guardan en `backend/uploads/`, que está excluido de Git; en producción debe montarse un volumen persistente o reemplazarse por almacenamiento de objetos. Los puntos se calculan a partir de alertas aprobadas: una cuenta nueva comienza con 0 y gana 10 por cada cierre aprobado.
 
 La app registra los tokens Expo en la cuenta autenticada y los elimina al cerrar sesión. La API envía avisos mediante Expo Push Service y descarta tokens que Expo reporta como no registrados. Los errores de entrega quedan en el log de la API; no interrumpen la creación o actualización de una alerta.
 

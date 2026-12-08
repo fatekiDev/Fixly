@@ -1,6 +1,7 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 
 type InfoBannerProps = {
   title: string;
@@ -8,6 +9,7 @@ type InfoBannerProps = {
 };
 
 export function InfoBanner({ title, children }: InfoBannerProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
@@ -16,7 +18,8 @@ export function InfoBanner({ title, children }: InfoBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: spacing.sm,
     borderRadius: radii.card,
@@ -35,3 +38,4 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 });
+}

@@ -5,6 +5,7 @@ import { User } from "../models/User.js";
 import { HttpError } from "../utils/HttpError.js";
 import { parseInput } from "../utils/validate.js";
 import { loginSchema, registerSchema } from "../schemas/authSchemas.js";
+import { calculateMemberPoints } from "../domain/memberPoints.js";
 
 function createToken(userId) {
   const config = getConfig();
@@ -43,10 +44,11 @@ export async function login(request, response) {
 export async function currentUser(request, response) {
   const user = request.user.toJSON();
   if (request.user.role === "member") {
-    user.points = 90 + (await Alert.countDocuments({
+    const approvedClosures = await Alert.countDocuments({
       reporterId: request.user.id,
       status: "approved",
-    })) * 10;
+    });
+    user.points = calculateMemberPoints(approvedClosures);
   }
   response.json({ user });
 }

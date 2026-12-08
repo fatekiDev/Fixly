@@ -268,7 +268,7 @@ El script crea sus propios documentos, recorre el flujo completo y al final los 
 | Pantalla | Pipeline | Resultado |
 |---|---|---|
 | **E3 Bitácora** · estadísticas | `$match { managerId, status ∈ resueltos }` → `$set resolvedAt` (fecha del evento `resolved` del historial con `$filter`) → `$group` (resueltos, aprobados, `$avg` de tiempo) → `$lookup users`. **Reemplaza los números escritos a mano que tenía la app** (24 / 1,8 d / 21); hoy la app los pide a `GET /api/alerts/stats/manager`. | ![](img/aggregations-01-e3-bitacora-estadisticas-del-encargado-match-group.png) |
-| **M4 Perfil y puntos** | `$match { reporterId }` → `$group` por estado → `$group` total → puntos = 90 + 10 × aprobadas | ![](img/aggregations-02-m4-perfil-y-puntos-puntos-y-alertas-por-estado-match-group.png) |
+| **M4 Perfil y puntos** | `$match { reporterId }` → `$group` por estado → `$group` total → puntos = 10 × aprobadas | ![](img/aggregations-02-m4-perfil-y-puntos-puntos-y-alertas-por-estado-match-group.png) |
 | **Admin Perfil** · panorama | `$group { area, status }` → `$group area` → `$arrayToObject` | ![](img/aggregations-03-admin-perfil-alertas-por-area-y-estado-group.png) |
 | **Admin Usuarios** · ranking | `$match approved` → `$group reporterId` → `$lookup users` → `$unwind` → `$sort` | ![](img/aggregations-04-admin-usuarios-ranking-de-miembros-por-alertas-aprobadas-loo.png) |
 | **M3 Seguimiento** | `$match _id` → `$unwind history` (un evento por fila) | ![](img/aggregations-05-m3-seguimiento-historial-embebido-desplegado-con-unwind.png) |

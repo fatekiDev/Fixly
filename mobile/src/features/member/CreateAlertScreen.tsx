@@ -15,10 +15,11 @@ import { AuthField } from "@/components/AuthField";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { AlertArea, AlertUrgency } from "@/types/alerts";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { usePhotoPicker } from "@/features/alerts/usePhotoPicker";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useTheme, useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 
 const areas: AlertArea[] = ["Aseo", "TI", "Mantenimiento", "Construcción"];
 const urgencies: { value: AlertUrgency; label: string }[] = [
@@ -36,69 +37,10 @@ type SelectionTone = {
   selectedText: string;
 };
 
-const areaTones: Record<AlertArea, SelectionTone> = {
-  Aseo: {
-    background: "#F0FAF4",
-    border: "#B7E4C7",
-    selectedBackground: "#DDF3E5",
-    selectedBorder: "#86CDA0",
-    text: "#26734D",
-    selectedText: "#1D5C3C",
-  },
-  TI: {
-    background: "#F0F6FF",
-    border: "#B8D3FA",
-    selectedBackground: "#DDEBFF",
-    selectedBorder: "#8DB7F2",
-    text: "#2856A6",
-    selectedText: "#1E448A",
-  },
-  Mantenimiento: {
-    background: "#F6F2FF",
-    border: "#D3C4F5",
-    selectedBackground: "#E9E0FB",
-    selectedBorder: "#B9A1E8",
-    text: "#6546A5",
-    selectedText: "#51358B",
-  },
-  Construcción: {
-    background: "#FFFAE8",
-    border: "#F2D98B",
-    selectedBackground: "#FFF1C2",
-    selectedBorder: "#E8C458",
-    text: "#8C6500",
-    selectedText: "#705100",
-  },
-};
-
-const urgencyTones: Record<AlertUrgency, SelectionTone> = {
-  low: {
-    background: "#FEFCE8",
-    border: "#FDE68A",
-    selectedBackground: "#FEF3C7",
-    selectedBorder: "#F5CF55",
-    text: "#854D0E",
-    selectedText: "#713F12",
-  },
-  medium: {
-    background: "#FFF7ED",
-    border: "#FDBA74",
-    selectedBackground: "#FFEDD5",
-    selectedBorder: "#FB923C",
-    text: "#9A3412",
-    selectedText: "#7C2D12",
-  },
-  high: {
-    background: "#FEF2F2",
-    border: "#FCA5A5",
-    selectedBackground: "#FEE2E2",
-    selectedBorder: "#F87171",
-    text: "#B91C1C",
-    selectedText: "#991B1B",
-  },
-};
-
 export function CreateAlertScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const { areaTones, urgencyTones } = createSelectionTones(colors);
   const router = useRouter();
   const { user } = useAuth();
   const { createAlert, error: apiError } = useAlerts();
@@ -305,7 +247,33 @@ export function CreateAlertScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createSelectionTones(colors: ThemeColors) {
+  const tone = (text: string, background: string): SelectionTone => ({
+    background,
+    border: colors.border,
+    selectedBackground: background,
+    selectedBorder: text,
+    text,
+    selectedText: text,
+  });
+
+  return {
+    areaTones: {
+      Aseo: tone(colors.success, colors.successBackground),
+      TI: tone(colors.accent, colors.infoBackground),
+      Mantenimiento: tone(colors.primary, colors.infoBackground),
+      Construcción: tone(colors.warning, colors.warningBackground),
+    } satisfies Record<AlertArea, SelectionTone>,
+    urgencyTones: {
+      low: tone(colors.success, colors.successBackground),
+      medium: tone(colors.warning, colors.warningBackground),
+      high: tone(colors.danger, colors.dangerBackground),
+    } satisfies Record<AlertUrgency, SelectionTone>,
+  };
+}
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -404,3 +372,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

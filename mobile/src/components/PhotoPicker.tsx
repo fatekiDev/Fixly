@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import {
   Image,
   Pressable,
@@ -5,7 +6,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 
 type PhotoPickerProps = {
   photoUri: string | null;
@@ -24,6 +25,7 @@ export function PhotoPicker({
   onRemove,
   emptyLabel = "Adjunta una foto del problema",
 }: PhotoPickerProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <View style={styles.preview}>
@@ -65,7 +67,8 @@ export function PhotoPicker({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
@@ -76,7 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#94A3B8",
+    borderColor: colors.border,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
   },
@@ -100,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#B6CCFF",
+    borderColor: colors.primary,
     borderRadius: radii.field,
     backgroundColor: colors.infoBackground,
     paddingHorizontal: spacing.sm,
@@ -130,3 +133,4 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 });
+}

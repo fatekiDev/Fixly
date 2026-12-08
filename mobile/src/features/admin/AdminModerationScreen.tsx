@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -7,7 +8,7 @@ import { FilterPills } from "@/components/FilterPills";
 import { IssueCard } from "@/components/IssueCard";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, spacing } from "@/constants/theme";
+import { fontFamily, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 
@@ -26,6 +27,7 @@ type AdminModerationScreenProps = {
 export function AdminModerationScreen({
   initialTab = "publications",
 }: AdminModerationScreenProps) {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user } = useAuth();
   const { alerts, error, moderateAlert } = useAlerts();
@@ -141,6 +143,7 @@ export function AdminModerationScreen({
 }
 
 function EmptyState({ children }: { children: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyText}>{children}</Text>
@@ -148,7 +151,8 @@ function EmptyState({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   list: {
     flex: 1,
   },
@@ -183,3 +187,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

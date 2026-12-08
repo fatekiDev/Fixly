@@ -1,9 +1,11 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { ThemeSelector } from "@/components/ThemeSelector";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { ROLE_LABELS } from "@/types/users";
 import { useAuth } from "@/features/auth/AuthProvider";
 
@@ -14,6 +16,7 @@ const adminTabs: AppTab[] = [
 ];
 
 export function AdminProfileScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user, signOut } = useAuth();
 
@@ -36,6 +39,7 @@ export function AdminProfileScreen() {
   return (
     <AppScreen footer={<AppTabs active="Perfil" tabs={adminTabs} />}>
       <ScreenTitle title="Perfil" />
+      <ThemeSelector />
       <View style={styles.card}>
         <View style={styles.avatar}>
           <Text style={styles.initials}>{user.name.slice(0, 1).toUpperCase()}</Text>
@@ -55,7 +59,8 @@ export function AdminProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     alignItems: "center",
     gap: spacing.sm,
@@ -109,3 +114,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

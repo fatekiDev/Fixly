@@ -1,3 +1,4 @@
+import { useTheme, useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import type { PropsWithChildren, ReactNode } from "react";
 import {
   ScrollView,
@@ -6,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
 
 type AppScreenProps = PropsWithChildren<{
   footer?: ReactNode;
@@ -18,9 +19,11 @@ export function AppScreen({
   footer,
   scrollable = true,
 }: AppScreenProps) {
+  const { scheme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
       <View style={styles.flex}>
         {scrollable ? (
           <ScrollView
@@ -39,7 +42,8 @@ export function AppScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -65,3 +69,4 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 });
+}

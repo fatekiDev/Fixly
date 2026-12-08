@@ -30,6 +30,10 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 | Encargado | Recibe alertas de su área, acepta y resuelve casos, y mantiene su bitácora |
 | Administrador | Declina publicaciones falsas, verifica cierres y aprueba la entrega de puntos |
 
+## Apariencia
+
+Fixly ofrece temas neón claro y oscuro, además de una opción para seguir la apariencia del dispositivo. La selección se guarda en el dispositivo y se puede cambiar desde Perfil (o Bitácora para encargados). El color de acento y los estados semánticos se ajustan a cada paleta para conservar legibilidad en ambas apariencias.
+
 ## Diseño
 
 Wireframes y guía de estilo en [Figma](https://www.figma.com/design/MMwruC6KJkDcTfi41Zc6zV).
@@ -109,14 +113,14 @@ La app móvil usa React Native, Expo y Expo Router. Para iniciar el servidor de 
 git clone <url-del-repositorio>
 cd Fixly/mobile
 npm install
-npx expo start
+npx expo start --go --host lan
 ```
 
 Antes de iniciar la app, levanta MongoDB y la API siguiendo [backend/README.md](backend/README.md). Copia `mobile/.env.example` a `mobile/.env.local` y reemplaza la IP por la dirección local de tu computador; el `.env.local` no se sube a Git. Luego inicia Expo:
 
 ```powershell
 Copy-Item .env.example .env.local
-npx expo start
+npx expo start --go --host lan
 ```
 
 Escanea el código QR con Expo Go para visualizar la app en un dispositivo. La API y el teléfono deben estar en la misma red Wi-Fi.

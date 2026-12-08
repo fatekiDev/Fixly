@@ -9,6 +9,12 @@ export function usePhotoPicker() {
     setError("");
 
     try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError("Necesitas permitir el acceso a tus fotos para adjuntarlas.");
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsEditing: true,

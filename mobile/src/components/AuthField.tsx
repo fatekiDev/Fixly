@@ -1,6 +1,7 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 
 type AuthFieldProps = Omit<TextInputProps, "style"> & {
   label: string;
@@ -8,6 +9,8 @@ type AuthFieldProps = Omit<TextInputProps, "style"> & {
 };
 
 export function AuthField({ label, trailing, ...inputProps }: AuthFieldProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
@@ -25,7 +28,8 @@ export function AuthField({ label, trailing, ...inputProps }: AuthFieldProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
@@ -56,3 +60,4 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
 });
+}

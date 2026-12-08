@@ -1,31 +1,20 @@
 import { StyleSheet, Text } from "react-native";
 import type { AlertStatus, AlertUrgency } from "@/types/alerts";
-import { colors, fontFamily, radii } from "@/constants/theme";
+import { fontFamily, radii } from "@/constants/theme";
 import { getAlertStatusLabel } from "@/features/alerts/AlertProvider";
+import { useTheme, useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 
 type AlertBadgeProps =
   | { kind: "urgency"; value: AlertUrgency }
   | { kind: "status"; value: AlertStatus };
 
-const urgencyStyle = {
-  low: { backgroundColor: "#DCFCE7", color: "#15803D", label: "Urgencia baja" },
-  medium: { backgroundColor: "#FEF3C7", color: "#B45309", label: "Urgencia media" },
-  high: { backgroundColor: "#FEE2E2", color: colors.danger, label: "Urgencia alta" },
-} as const;
-
-const statusStyle: Record<AlertStatus, { backgroundColor: string; color: string }> = {
-  new: { backgroundColor: "#EEF2F7", color: "#475569" },
-  in_progress: { backgroundColor: "#E8F0FF", color: colors.primaryDark },
-  awaiting_review: { backgroundColor: "#FEF3C7", color: "#B45309" },
-  approved: { backgroundColor: "#DCFCE7", color: "#15803D" },
-  declined: { backgroundColor: "#FEE2E2", color: colors.danger },
-};
-
 export function AlertBadge({ kind, value }: AlertBadgeProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const detail =
     kind === "urgency"
-      ? urgencyStyle[value]
-      : { ...statusStyle[value], label: getAlertStatusLabel(value) };
+      ? getUrgencyStyle(value, colors)
+      : { ...getStatusStyle(value, colors), label: getAlertStatusLabel(value) };
 
   return (
     <Text style={[styles.badge, { backgroundColor: detail.backgroundColor, color: detail.color }]}>
@@ -34,7 +23,28 @@ export function AlertBadge({ kind, value }: AlertBadgeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getUrgencyStyle(value: AlertUrgency, colors: ThemeColors) {
+  const options = {
+    low: { backgroundColor: colors.successBackground, color: colors.success, label: "Urgencia baja" },
+    medium: { backgroundColor: colors.warningBackground, color: colors.warning, label: "Urgencia media" },
+    high: { backgroundColor: colors.dangerBackground, color: colors.danger, label: "Urgencia alta" },
+  };
+  return options[value];
+}
+
+function getStatusStyle(value: AlertStatus, colors: ThemeColors) {
+  const options: Record<AlertStatus, { backgroundColor: string; color: string }> = {
+    new: { backgroundColor: colors.neutralBackground, color: colors.textSecondary },
+    in_progress: { backgroundColor: colors.infoBackground, color: colors.primaryDark },
+    awaiting_review: { backgroundColor: colors.warningBackground, color: colors.warning },
+    approved: { backgroundColor: colors.successBackground, color: colors.success },
+    declined: { backgroundColor: colors.dangerBackground, color: colors.danger },
+  };
+  return options[value];
+}
+
+function createStyles(_colors: ThemeColors) {
+  return StyleSheet.create({
   badge: {
     overflow: "hidden",
     borderRadius: radii.pill,
@@ -43,4 +53,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.medium,
     fontSize: 13,
   },
-});
+  });
+}

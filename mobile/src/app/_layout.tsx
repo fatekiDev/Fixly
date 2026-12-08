@@ -11,7 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AlertProvider } from "@/features/alerts/AlertProvider";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { PushNotificationObserver } from "@/components/PushNotificationObserver";
-import { colors } from "@/constants/theme";
+import { ThemeProvider, useTheme } from "@/features/theme/ThemeProvider";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -21,32 +21,48 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppShell fontsLoaded={fontsLoaded} fontError={fontError} />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function AppShell({
+  fontsLoaded,
+  fontError,
+}: {
+  fontsLoaded: boolean;
+  fontError: Error | null;
+}) {
+  const { colors } = useTheme();
+
   if (fontError) {
     throw fontError;
   }
 
   if (!fontsLoaded) {
     return (
-      <View style={styles.loading}>
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <AlertProvider>
-          <PushNotificationObserver />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          />
-        </AlertProvider>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <AuthProvider>
+      <AlertProvider>
+        <PushNotificationObserver />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </AlertProvider>
+    </AuthProvider>
   );
 }
 
@@ -55,6 +71,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
 });

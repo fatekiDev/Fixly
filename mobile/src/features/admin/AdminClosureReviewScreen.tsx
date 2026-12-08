@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,11 +7,12 @@ import { AppScreen } from "@/components/AppScreen";
 import { InfoBanner } from "@/components/InfoBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 export function AdminClosureReviewScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -110,6 +112,7 @@ export function AdminClosureReviewScreen() {
 }
 
 function EvidencePhoto({ label, uri }: { label: string; uri?: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.photoColumn}>
       {uri ? (
@@ -131,7 +134,8 @@ function resolutionTime(timestamp: number) {
   return days ? `${days} día${days === 1 ? "" : "s"} ${remainingHours} h` : `${hours} h`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   back: {
     alignSelf: "flex-start",
     minHeight: 48,
@@ -217,3 +221,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

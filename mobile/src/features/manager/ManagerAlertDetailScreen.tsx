@@ -1,3 +1,4 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useEffect, useState } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,7 +8,7 @@ import { AppScreen } from "@/components/AppScreen";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import type { AlertArea } from "@/types/alerts";
 import type { AuthUser } from "@/types/users";
 import { apiRequest } from "@/features/api/apiClient";
@@ -16,6 +17,8 @@ import { usePhotoPicker } from "@/features/alerts/usePhotoPicker";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 export function ManagerAlertDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -334,7 +337,8 @@ function relativeTime(timestamp: number) {
   return hours < 24 ? `${hours} h` : "ayer";
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   back: {
     alignSelf: "flex-start",
     minHeight: 48,
@@ -484,3 +488,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

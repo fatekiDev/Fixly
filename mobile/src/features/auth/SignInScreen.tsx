@@ -1,3 +1,4 @@
+import { useTheme, useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { Link, useRouter } from "expo-router";
 import {
@@ -15,10 +16,12 @@ import { AuthField } from "@/components/AuthField";
 import { BrandHeader } from "@/components/BrandHeader";
 import { PasswordField } from "@/components/PasswordField";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 export function SignInScreen() {
+  const { scheme } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { signIn } = useAuth();
   const [email, setEmail] = useState("");
@@ -50,7 +53,7 @@ export function SignInScreen() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
@@ -127,7 +130,8 @@ export function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -213,3 +217,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

@@ -1,11 +1,15 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
+import { useCallback, useEffect, useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { ThemeSelector } from "@/components/ThemeSelector";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
+import { apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 const memberTabs: AppTab[] = [
@@ -15,9 +19,70 @@ const memberTabs: AppTab[] = [
 ];
 
 export function MemberProfileScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const { alerts, getPoints } = useAlerts();
+  const { alerts } = useAlerts();
+  const userId = user?.id;
+  const [points, setPoints] = useState<number | null>(null);
+  const [isPointsLoading, setIsPointsLoading] = useState(true);
+  const [pointsError, setPointsError] = useState("");
+
+  const fetchPoints = useCallback(
+    () =>
+      userId
+        ? apiRequest<{ points: number }>(
+            `/api/alerts/points/${encodeURIComponent(userId)}`,
+          )
+        : Promise.resolve(null),
+    [userId],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchPoints()
+      .then((response) => {
+        if (active && response) {
+          setPoints(response.points);
+          setPointsError("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPointsError(
+            error instanceof Error
+              ? error.message
+              : "No pudimos cargar tus puntos.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsPointsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [alerts, fetchPoints]);
+
+  const retryPoints = async () => {
+    setIsPointsLoading(true);
+    setPointsError("");
+    try {
+      const response = await fetchPoints();
+      if (response) {
+        setPoints(response.points);
+      }
+    } catch (error) {
+      setPointsError(
+        error instanceof Error ? error.message : "No pudimos cargar tus puntos.",
+      );
+    } finally {
+      setIsPointsLoading(false);
+    }
+  };
 
   if (!user) {
     return <Redirect href="/" />;
@@ -48,6 +113,7 @@ export function MemberProfileScreen() {
   return (
     <AppScreen footer={<AppTabs active="Perfil" tabs={memberTabs} />}>
       <ScreenTitle title="Perfil" />
+      <ThemeSelector />
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <Text style={styles.initials}>{initials}</Text>
@@ -60,10 +126,26 @@ export function MemberProfileScreen() {
 
       <View style={styles.pointsCard}>
         <Text style={styles.pointsLabel}>Mis puntos</Text>
-        <Text style={styles.points}>{getPoints(user.id)}</Text>
+        <Text style={styles.points}>
+          {isPointsLoading ? "…" : points ?? "—"}
+        </Text>
         <Text style={styles.pointsSummary}>
           {approved.length} reportes aprobados · {awaitingReview.length} en revisión
         </Text>
+        {pointsError ? (
+          <View style={styles.pointsError}>
+            <Text accessibilityRole="alert" style={styles.pointsErrorText}>
+              {pointsError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void retryPoints()}
+              style={styles.pointsRetry}
+            >
+              <Text style={styles.pointsRetryText}>Reintentar</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <Text style={styles.sectionTitle}>Reportes aprobados</Text>
@@ -104,7 +186,8 @@ function relativeDate(timestamp: number) {
   return days === 1 ? "Hace 1 día" : `Hace ${days} días`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   identity: {
     flexDirection: "row",
     alignItems: "center",
@@ -147,19 +230,39 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   pointsLabel: {
-    color: "#E8F0FF",
+    color: colors.primaryText,
     fontFamily: fontFamily.medium,
     fontSize: 15,
   },
   points: {
-    color: colors.surface,
+    color: colors.primaryText,
     fontFamily: fontFamily.bold,
     fontSize: 44,
   },
   pointsSummary: {
-    color: "#E8F0FF",
+    color: colors.primaryText,
     fontFamily: fontFamily.regular,
     fontSize: 16,
+  },
+  pointsError: {
+    gap: spacing.xs,
+  },
+  pointsErrorText: {
+    color: colors.primaryText,
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+  },
+  pointsRetry: {
+    minHeight: 48,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+  },
+  pointsRetryText: {
+    color: colors.primaryText,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 16,
+    textDecorationLine: "underline",
   },
   sectionTitle: {
     color: colors.text,
@@ -214,3 +317,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

@@ -115,6 +115,12 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   const memberId = registration.data.user.id;
   createdUserIds.push(memberId);
   const memberToken = registration.data.token;
+  const initialPoints = await api(`/api/alerts/points/${memberId}`, {
+    token: memberToken,
+  });
+  assert.equal(initialPoints.status, 200);
+  assert.equal(initialPoints.data.points, 0);
+
   const expoPushToken = "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]";
   const unauthenticatedToken = await api("/api/push-tokens/register", {
     method: "POST",
@@ -380,7 +386,7 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
 
   const points = await api(`/api/alerts/points/${memberId}`, { token: memberToken });
   assert.equal(points.status, 200);
-  assert.equal(points.data.points, 100);
+  assert.equal(points.data.points, 10);
 
   // Historial embebido: cada paso del flujo quedó registrado en orden.
   assert.deepEqual(

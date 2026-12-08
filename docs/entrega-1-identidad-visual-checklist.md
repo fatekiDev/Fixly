@@ -38,7 +38,7 @@
 
 ### Verificado en código
 
-- [x] Expo SDK 58 está instalado (`expo` `~58.0.26`).
+- [x] Expo SDK 58 está instalado (`expo` `~58.1.1`).
 - [x] El flujo principal del miembro tiene alertas, creación de alerta y detalle con navegación real y ruta dinámica.
 - [x] Las listas principales usan `FlatList`; las pantallas de alertas, bandeja, bitácora, moderación y usuarios fueron adaptadas para evitar listas dentro de `ScrollView`.
 - [x] Los formularios usan `TextInput` controlados; las acciones usan `Pressable`.

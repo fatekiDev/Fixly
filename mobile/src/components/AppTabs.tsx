@@ -1,7 +1,8 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily, spacing } from "@/constants/theme";
+import { fontFamily, spacing } from "@/constants/theme";
 
 const tabSymbols = {
   Alertas: { ios: "bell", android: "notifications", web: "notifications" },
@@ -32,6 +33,8 @@ type AppTabsProps = {
 };
 
 export function AppTabs({ active, tabs }: AppTabsProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const hasCreateTab = tabs.some((tab) => tab.label === "Nueva");
 
@@ -58,7 +61,7 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
           >
             {isCreateTab ? (
               <View style={styles.createButton}>
-                <SymbolView name={symbol} size={28} tintColor={colors.surface} />
+                <SymbolView name={symbol} size={28} tintColor={colors.primaryText} />
               </View>
             ) : (
               <>
@@ -79,7 +82,8 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -154,3 +158,4 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
 });
+}

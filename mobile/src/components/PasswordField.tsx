@@ -1,6 +1,7 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
-import { colors, fontFamily } from "@/constants/theme";
+import { fontFamily } from "@/constants/theme";
 import { AuthField } from "@/components/AuthField";
 
 type PasswordFieldProps = {
@@ -20,6 +21,7 @@ export function PasswordField({
   autoComplete = "current-password",
   onSubmitEditing,
 }: PasswordFieldProps) {
+  const styles = useThemedStyles(createStyles);
   const [visible, setVisible] = useState(false);
 
   return (
@@ -49,14 +51,16 @@ export function PasswordField({
   );
 }
 
-const styles = {
-  revealButton: {
+function createStyles(colors: ThemeColors) {
+  return {
+    revealButton: {
     minHeight: 48,
     justifyContent: "center" as const,
-  },
-  action: {
-    color: colors.primaryDark,
-    fontFamily: fontFamily.medium,
-    fontSize: 14,
-  },
-};
+    },
+    action: {
+      color: colors.primaryDark,
+      fontFamily: fontFamily.medium,
+      fontSize: 14,
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,7 +7,7 @@ import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { FilterPills } from "@/components/FilterPills";
 import { IssueCard } from "@/components/IssueCard";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, spacing } from "@/constants/theme";
+import { fontFamily, spacing } from "@/constants/theme";
 import type { IssueAlert } from "@/types/alerts";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -19,6 +20,7 @@ const managerTabs: AppTab[] = [
 ];
 
 export function ManagerInboxScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { alerts, error, isLoading, refreshAlerts } = useAlerts();
@@ -149,7 +151,8 @@ export function ManagerInboxScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   list: {
     flex: 1,
   },
@@ -223,3 +226,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
+}

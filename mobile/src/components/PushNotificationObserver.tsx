@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
+import { Platform } from "react-native";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 
@@ -9,10 +10,12 @@ export function PushNotificationObserver() {
   const { refreshAlerts } = useAlerts();
   const [response, setResponse] =
     useState<Notifications.NotificationResponse | null>(() =>
-      Notifications.getLastNotificationResponse(),
+      Platform.OS === "web" ? null : Notifications.getLastNotificationResponse(),
     );
 
   useEffect(() => {
+    if (Platform.OS === "web") return;
+
     const subscription =
       Notifications.addNotificationResponseReceivedListener(setResponse);
     return () => subscription.remove();

@@ -1,3 +1,4 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useEffect, useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
@@ -5,7 +6,8 @@ import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
 import { ScreenTitle } from "@/components/ScreenTitle";
-import { colors, fontFamily, radii, spacing } from "@/constants/theme";
+import { ThemeSelector } from "@/components/ThemeSelector";
+import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
 import { apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -23,6 +25,7 @@ const managerTabs: AppTab[] = [
 ];
 
 export function ManagerHistoryScreen() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { alerts } = useAlerts();
@@ -86,6 +89,7 @@ export function ManagerHistoryScreen() {
               subtitle="Tu historial de trabajo"
               action={{ label: "Cerrar sesión", onPress: handleSignOut }}
             />
+            <ThemeSelector />
             <View style={styles.stats}>
               <Stat value={stats ? String(stats.resolved) : "–"} label="Resueltos" />
               <Stat
@@ -124,6 +128,7 @@ export function ManagerHistoryScreen() {
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -137,7 +142,8 @@ function dateLabel(timestamp: number) {
   return days === 0 ? "Hoy" : days === 1 ? "Ayer" : `Hace ${days} días`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   list: {
     flex: 1,
   },
@@ -205,3 +211,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}

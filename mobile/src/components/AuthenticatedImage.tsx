@@ -1,3 +1,4 @@
+import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useEffect, useState, type PropsWithChildren } from "react";
 import {
   ActivityIndicator,
@@ -10,7 +11,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import { API_URL, getStoredToken } from "@/features/api/apiClient";
-import { colors } from "@/constants/theme";
 
 type AuthenticatedImageProps = PropsWithChildren<{
   uri: string;
@@ -18,6 +18,8 @@ type AuthenticatedImageProps = PropsWithChildren<{
 }>;
 
 export function AuthenticatedImage({ uri, style, children }: AuthenticatedImageProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [image, setImage] = useState<{
     uri: string;
     source: ImageURISource;
@@ -88,7 +90,8 @@ export function AuthenticatedImage({ uri, style, children }: AuthenticatedImageP
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     overflow: "hidden",
     alignItems: "center",
@@ -101,3 +104,4 @@ const styles = StyleSheet.create({
     height: "100%",
   },
 });
+}

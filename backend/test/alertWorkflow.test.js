@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { closureUpdate, moderationUpdate } from "../src/domain/alertWorkflow.js";
+import { calculateMemberPoints } from "../src/domain/memberPoints.js";
+
+test("new member starts with zero points", () => {
+  assert.equal(calculateMemberPoints(0), 0);
+});
+
+test("each approved closure adds ten points", () => {
+  assert.equal(calculateMemberPoints(1), 10);
+  assert.equal(calculateMemberPoints(3), 30);
+});
 
 test("admin approval publishes a pending alert", () => {
   assert.deepEqual(

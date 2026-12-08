@@ -1,8 +1,10 @@
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily } from "@/constants/theme";
+import { fontFamily } from "@/constants/theme";
 
 export function BrandHeader() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <Image
@@ -16,7 +18,8 @@ export function BrandHeader() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     gap: 4,
     width: "100%",
@@ -32,3 +35,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+}
