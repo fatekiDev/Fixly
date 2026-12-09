@@ -193,7 +193,7 @@ function createStyles(colors: ThemeColors) {
     fontSize: 16,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,

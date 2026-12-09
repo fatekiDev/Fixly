@@ -4,6 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { ContentState } from "@/components/ContentState";
 import { FilterPills } from "@/components/FilterPills";
 import { IssueCard } from "@/components/IssueCard";
 import { PrimaryButton } from "@/components/PrimaryButton";
@@ -30,7 +31,7 @@ export function AdminModerationScreen({
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user } = useAuth();
-  const { alerts, error, moderateAlert } = useAlerts();
+  const { alerts, error, isLoading, moderateAlert } = useAlerts();
   const [selectedTab, setSelectedTab] = useState(initialTab);
   const [actionError, setActionError] = useState("");
   const [moderatingId, setModeratingId] = useState<string | null>(null);
@@ -73,11 +74,30 @@ export function AdminModerationScreen({
         data={visibleAlerts}
         keyExtractor={(alert) => alert.id}
         ListEmptyComponent={
-          <EmptyState>
-            {selectedTab === "publications"
-              ? "Ya revisaste todas las publicaciones."
-              : "No hay cierres pendientes de revisión."}
-          </EmptyState>
+          error
+            ? undefined
+            : isLoading
+              ? <ContentState type="loading" title="Cargando revisiones" />
+              : (
+                <ContentState
+                  type="empty"
+                  title={
+                    selectedTab === "publications"
+                      ? "Todo revisado"
+                      : "No hay cierres pendientes"
+                  }
+                  description={
+                    selectedTab === "publications"
+                      ? "Ya revisaste todas las publicaciones."
+                      : "Los cierres que necesitan revisión aparecerán aquí."
+                  }
+                  icon={{
+                    ios: "checkmark.seal",
+                    android: "verified_user",
+                    web: "verified_user",
+                  }}
+                />
+              )
         }
         ListHeaderComponent={
           <View style={styles.listHeader}>
@@ -88,7 +108,7 @@ export function AdminModerationScreen({
             <FilterPills
               onSelect={(value) => {
                 setSelectedTab(value);
-                router.navigate(
+                router.replace(
                   value === "closures" ? "/admin/closures" : "/admin",
                 );
               }}
@@ -142,15 +162,6 @@ export function AdminModerationScreen({
   );
 }
 
-function EmptyState({ children }: { children: string }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyText}>{children}</Text>
-    </View>
-  );
-}
-
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   list: {
@@ -170,19 +181,8 @@ function createStyles(colors: ThemeColors) {
     flexDirection: "row",
     gap: spacing.sm,
   },
-  empty: {
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-  },
-  emptyText: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-    textAlign: "center",
-  },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },

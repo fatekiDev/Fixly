@@ -57,6 +57,7 @@ function AppShell({
         <PushNotificationObserver />
         <Stack
           screenOptions={{
+            animation: "fade",
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
           }}

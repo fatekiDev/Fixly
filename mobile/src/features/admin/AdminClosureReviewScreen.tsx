@@ -4,6 +4,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuthenticatedImage } from "@/components/AuthenticatedImage";
 import { AppScreen } from "@/components/AppScreen";
+import { ContentState } from "@/components/ContentState";
 import { InfoBanner } from "@/components/InfoBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
@@ -16,7 +17,7 @@ export function AdminClosureReviewScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { alerts, reviewClosure, error: apiError } = useAlerts();
+  const { alerts, isLoading, reviewClosure, error: apiError } = useAlerts();
   const [actionError, setActionError] = useState("");
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewingAction, setReviewingAction] = useState<"approve" | "reject" | null>(
@@ -31,7 +32,16 @@ export function AdminClosureReviewScreen() {
   if (!alert) {
     return (
       <AppScreen>
-        <Text style={styles.empty}>No encontramos este cierre.</Text>
+        {isLoading ? (
+          <ContentState type="loading" title="Cargando cierre" />
+        ) : (
+          <ContentState
+            type="empty"
+            title="No encontramos este cierre"
+            description="Vuelve a la lista y selecciona otro caso."
+            icon={{ ios: "doc.questionmark", android: "help", web: "help" }}
+          />
+        )}
       </AppScreen>
     );
   }
@@ -210,13 +220,8 @@ function createStyles(colors: ThemeColors) {
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },
-  empty: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-  },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },

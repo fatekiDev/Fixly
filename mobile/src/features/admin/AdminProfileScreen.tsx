@@ -109,7 +109,7 @@ function createStyles(colors: ThemeColors) {
     opacity: 0.7,
   },
   signOutText: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.semiBold,
     fontSize: 16,
   },

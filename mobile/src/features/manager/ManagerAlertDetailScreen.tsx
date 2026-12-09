@@ -472,7 +472,7 @@ function createStyles(colors: ThemeColors) {
     fontSize: 16,
   },
   errorText: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },

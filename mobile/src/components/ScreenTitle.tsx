@@ -72,7 +72,7 @@ function createStyles(colors: ThemeColors) {
     fontSize: 14,
   },
   destructiveActionText: {
-    color: colors.danger,
+    color: colors.dangerText,
   },
   subtitle: {
     color: colors.textSecondary,

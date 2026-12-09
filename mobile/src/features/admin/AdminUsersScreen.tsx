@@ -1,8 +1,7 @@
-import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
+import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { ContentState } from "@/components/ContentState";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { fontFamily, radii, spacing } from "@/constants/theme";
 import type { AuthUser } from "@/types/users";
@@ -25,7 +25,6 @@ const adminTabs: AppTab[] = [
 ];
 
 export function AdminUsersScreen() {
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { user } = useAuth();
   const [users, setUsers] = useState<AuthUser[]>([]);
@@ -69,9 +68,18 @@ export function AdminUsersScreen() {
         data={users}
         keyExtractor={(account) => account.id}
         ListEmptyComponent={
-          !isLoading && !error ? (
-            <Text style={styles.empty}>Todavía no hay usuarios registrados.</Text>
-          ) : undefined
+          error
+            ? undefined
+            : isLoading
+              ? <ContentState type="loading" title="Cargando usuarios" variant="user" />
+              : (
+                <ContentState
+                  type="empty"
+                  title="Todavía no hay usuarios"
+                  description="Las cuentas registradas aparecerán aquí."
+                  icon={{ ios: "person.2", android: "group", web: "group" }}
+                />
+              )
         }
         ListHeaderComponent={
           <View style={styles.listHeader}>
@@ -79,7 +87,6 @@ export function AdminUsersScreen() {
               title="Usuarios"
               subtitle={`${users.length} cuentas registradas`}
             />
-            {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
             {error ? (
               <View style={styles.message}>
                 <Text accessibilityRole="alert" style={styles.error}>
@@ -152,7 +159,7 @@ function createStyles(colors: ThemeColors) {
     padding: spacing.md,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },
@@ -165,12 +172,6 @@ function createStyles(colors: ThemeColors) {
     alignSelf: "flex-start",
     minHeight: 48,
     justifyContent: "center",
-  },
-  empty: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-    textAlign: "center",
   },
   card: {
     flexDirection: "row",

@@ -1,10 +1,11 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useEffect, useState } from "react";
 import { Redirect, useRouter } from "expo-router";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { ContentState } from "@/components/ContentState";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { fontFamily, radii, spacing } from "@/constants/theme";
@@ -28,7 +29,7 @@ export function ManagerHistoryScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const { alerts } = useAlerts();
+  const { alerts, error, isLoading, refreshAlerts } = useAlerts();
   const [stats, setStats] = useState<ManagerStats | null>(null);
 
   // Se recalcula cada vez que cambian las alertas (por ejemplo, al resolver una).
@@ -80,7 +81,18 @@ export function ManagerHistoryScreen() {
         data={recentCases}
         keyExtractor={(alert) => alert.id}
         ListEmptyComponent={
-          <Text style={styles.empty}>Los casos que resuelvas aparecerán aquí.</Text>
+          error
+            ? undefined
+            : isLoading
+              ? <ContentState type="loading" title="Cargando tu bitácora" />
+              : (
+                <ContentState
+                  type="empty"
+                  title="Tu bitácora está vacía"
+                  description="Los casos que resuelvas aparecerán aquí."
+                  icon={{ ios: "book.closed", android: "history", web: "history" }}
+                />
+              )
         }
         ListHeaderComponent={
           <View style={styles.listHeader}>
@@ -94,6 +106,20 @@ export function ManagerHistoryScreen() {
               }}
             />
             <ThemeSelector />
+            {error ? (
+              <View style={styles.error}>
+                <Text accessibilityRole="alert" style={styles.emptyText}>
+                  {error}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void refreshAlerts()}
+                  style={styles.retryButton}
+                >
+                  <Text style={styles.retry}>Intentar nuevamente</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={styles.stats}>
               <Stat value={stats ? String(stats.resolved) : "–"} label="Resueltos" />
               <Stat
@@ -209,10 +235,26 @@ function createStyles(colors: ThemeColors) {
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
-  empty: {
+  error: {
+    gap: spacing.sm,
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+  },
+  emptyText: {
     color: colors.textSecondary,
     fontFamily: fontFamily.regular,
     fontSize: 16,
+  },
+  retry: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
+  },
+  retryButton: {
+    alignSelf: "flex-start",
+    minHeight: 48,
+    justifyContent: "center",
   },
 });
 }

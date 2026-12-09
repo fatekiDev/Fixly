@@ -211,16 +211,14 @@ function createStyles(colors: ThemeColors) {
     fontFamily: fontFamily.medium,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,
   },
   footer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: spacing.xs,
+    alignItems: "center",
+    gap: 0,
     marginTop: "auto",
     paddingTop: spacing.md,
   },
@@ -230,6 +228,7 @@ function createStyles(colors: ThemeColors) {
     fontSize: 16,
   },
   footerLink: {
+    alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
   },

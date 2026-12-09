@@ -32,7 +32,31 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 
 ## Apariencia
 
-Fixly ofrece temas neón claro y oscuro, además de una opción para seguir la apariencia del dispositivo. La selección se guarda en el dispositivo y se puede cambiar desde Perfil (o Bitácora para encargados). El color de acento y los estados semánticos se ajustan a cada paleta para conservar legibilidad en ambas apariencias.
+Fixly ofrece temas azul/cian claro y oscuro, además de una opción para seguir la apariencia del dispositivo. La selección se guarda en el dispositivo y se puede cambiar desde Perfil (o Bitácora para encargados). El tema oscuro conserva los azules de marca sobre fondos azul marino.
+
+| Token | Claro | Oscuro |
+|---|---|---|
+| Primario | `#2F6BFF` | `#5B8CFF` |
+| Primario oscuro / texto de acción | `#1B3FD6` | `#9BB9FF` |
+| Acento cian | `#22D3EE` | `#22D3EE` |
+| Texto cian accesible | `#006A82` | `#22D3EE` |
+| Fondo | `#F5F7FB` | `#071426` |
+| Superficie | `#FFFFFF` | `#102039` |
+| Texto | `#0B1220` | `#F3F7FF` |
+| Texto secundario | `#64748B` | `#A7B7CC` |
+| Texto sobre primario | `#FFFFFF` | `#071426` |
+| Borde | `#E2E8F0` | `#263B57` |
+| Información | `#EAF1FF` | `#142D4A` |
+| Éxito | `#22C55E` | `#4ADE80` |
+| Texto de éxito | `#166534` | `#4ADE80` |
+| Advertencia | `#F59E0B` | `#FBBF24` |
+| Texto de advertencia | `#854D0E` | `#FBBF24` |
+| Peligro | `#EF4444` | `#FB7185` |
+| Texto de peligro | `#B42318` | `#FB7185` |
+| Fondo de éxito | `#DCFCE7` | `#123A2A` |
+| Fondo de advertencia | `#FEF3C7` | `#3D3013` |
+| Fondo de peligro | `#FEE2E2` | `#431C2A` |
+| Fondo neutro | `#F1F5F9` | `#192B43` |
 
 ## Diseño
 

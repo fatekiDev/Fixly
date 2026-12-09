@@ -25,9 +25,9 @@ export function AlertBadge({ kind, value }: AlertBadgeProps) {
 
 function getUrgencyStyle(value: AlertUrgency, colors: ThemeColors) {
   const options = {
-    low: { backgroundColor: colors.successBackground, color: colors.success, label: "Urgencia baja" },
-    medium: { backgroundColor: colors.warningBackground, color: colors.warning, label: "Urgencia media" },
-    high: { backgroundColor: colors.dangerBackground, color: colors.danger, label: "Urgencia alta" },
+    low: { backgroundColor: colors.successBackground, color: colors.successText, label: "Urgencia baja" },
+    medium: { backgroundColor: colors.warningBackground, color: colors.warningText, label: "Urgencia media" },
+    high: { backgroundColor: colors.dangerBackground, color: colors.dangerText, label: "Urgencia alta" },
   };
   return options[value];
 }
@@ -36,9 +36,9 @@ function getStatusStyle(value: AlertStatus, colors: ThemeColors) {
   const options: Record<AlertStatus, { backgroundColor: string; color: string }> = {
     new: { backgroundColor: colors.neutralBackground, color: colors.textSecondary },
     in_progress: { backgroundColor: colors.infoBackground, color: colors.primaryDark },
-    awaiting_review: { backgroundColor: colors.warningBackground, color: colors.warning },
-    approved: { backgroundColor: colors.successBackground, color: colors.success },
-    declined: { backgroundColor: colors.dangerBackground, color: colors.danger },
+    awaiting_review: { backgroundColor: colors.warningBackground, color: colors.warningText },
+    approved: { backgroundColor: colors.successBackground, color: colors.successText },
+    declined: { backgroundColor: colors.dangerBackground, color: colors.dangerText },
   };
   return options[value];
 }

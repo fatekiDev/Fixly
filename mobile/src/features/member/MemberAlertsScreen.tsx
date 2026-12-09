@@ -4,6 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { ContentState } from "@/components/ContentState";
 import { FilterPills } from "@/components/FilterPills";
 import { IssueCard } from "@/components/IssueCard";
 import { ScreenTitle } from "@/components/ScreenTitle";
@@ -62,14 +63,18 @@ export function MemberAlertsScreen() {
         data={visibleAlerts}
         keyExtractor={(alert) => alert.id}
         ListEmptyComponent={
-          isLoading ? undefined : (
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Todavía no hay alertas</Text>
-              <Text style={styles.emptyText}>
-                Cuando publiques un reporte, podrás seguir su estado aquí.
-              </Text>
-            </View>
-          )
+          error
+            ? undefined
+            : isLoading
+              ? <ContentState type="loading" title="Cargando tus alertas" />
+              : (
+                <ContentState
+                  type="empty"
+                  title="Todavía no hay alertas"
+                  description="Cuando publiques un reporte, podrás seguir su estado aquí."
+                  icon={{ ios: "tray", android: "inbox", web: "inbox" }}
+                />
+              )
         }
         ListHeaderComponent={
           <View style={styles.listHeader}>
@@ -91,9 +96,6 @@ export function MemberAlertsScreen() {
                   <Text style={styles.retry}>Intentar nuevamente</Text>
                 </Pressable>
               </View>
-            ) : null}
-            {isLoading && !visibleAlerts.length ? (
-              <Text style={styles.emptyText}>Cargando alertas…</Text>
             ) : null}
           </View>
         }
@@ -131,18 +133,6 @@ function createStyles(colors: ThemeColors) {
     gap: spacing.lg,
     marginBottom: spacing.sm,
   },
-  empty: {
-    alignItems: "center",
-    gap: spacing.sm,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    padding: spacing.xl,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontFamily: fontFamily.semiBold,
-    fontSize: 17,
-  },
   emptyText: {
     color: colors.textSecondary,
     fontFamily: fontFamily.regular,
@@ -157,7 +147,7 @@ function createStyles(colors: ThemeColors) {
     padding: spacing.md,
   },
   errorText: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },

@@ -259,15 +259,15 @@ function createSelectionTones(colors: ThemeColors) {
 
   return {
     areaTones: {
-      Aseo: tone(colors.success, colors.successBackground),
-      TI: tone(colors.accent, colors.infoBackground),
-      Mantenimiento: tone(colors.primary, colors.infoBackground),
-      Construcción: tone(colors.warning, colors.warningBackground),
+      Aseo: tone(colors.successText, colors.successBackground),
+      TI: tone(colors.accentText, colors.infoBackground),
+      Mantenimiento: tone(colors.primaryDark, colors.infoBackground),
+      Construcción: tone(colors.warningText, colors.warningBackground),
     } satisfies Record<AlertArea, SelectionTone>,
     urgencyTones: {
-      low: tone(colors.success, colors.successBackground),
-      medium: tone(colors.warning, colors.warningBackground),
-      high: tone(colors.danger, colors.dangerBackground),
+      low: tone(colors.successText, colors.successBackground),
+      medium: tone(colors.warningText, colors.warningBackground),
+      high: tone(colors.dangerText, colors.dangerBackground),
     } satisfies Record<AlertUrgency, SelectionTone>,
   };
 }
@@ -367,7 +367,7 @@ function createStyles(colors: ThemeColors) {
     fontFamily: fontFamily.semiBold,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
   },

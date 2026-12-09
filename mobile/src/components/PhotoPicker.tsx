@@ -122,12 +122,12 @@ function createStyles(colors: ThemeColors) {
     paddingHorizontal: spacing.sm,
   },
   remove: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 13,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,

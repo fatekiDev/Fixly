@@ -37,7 +37,7 @@ export function PrimaryButton({
     variant === "primary"
       ? colors.primaryText
       : variant === "danger"
-        ? colors.danger
+        ? colors.dangerText
         : colors.primary;
 
   return (
@@ -108,7 +108,7 @@ function createStyles(colors: ThemeColors) {
     fontSize: 17,
   },
   dangerLabel: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.semiBold,
     fontSize: 17,
   },

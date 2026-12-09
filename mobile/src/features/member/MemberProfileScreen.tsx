@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { ContentState } from "@/components/ContentState";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { fontFamily, radii, spacing } from "@/constants/theme";
@@ -164,7 +165,12 @@ export function MemberProfileScreen() {
           ))}
         </View>
       ) : (
-        <Text style={styles.emptyText}>Los reportes aprobados aparecerán aquí.</Text>
+        <ContentState
+          type="empty"
+          title="Aún no tienes reportes aprobados"
+          description="Los reportes aprobados aparecerán aquí."
+          icon={{ ios: "checkmark.seal", android: "verified_user", web: "verified_user" }}
+        />
       )}
 
       <Pressable
@@ -294,11 +300,6 @@ function createStyles(colors: ThemeColors) {
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
-  emptyText: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-  },
   signOut: {
     minHeight: 54,
     alignItems: "center",
@@ -312,7 +313,7 @@ function createStyles(colors: ThemeColors) {
     opacity: 0.7,
   },
   signOutText: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontFamily: fontFamily.semiBold,
     fontSize: 16,
   },

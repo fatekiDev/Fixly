@@ -52,7 +52,7 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
             accessibilityLabel={isCreateTab ? "Crear nueva alerta" : tab.label}
             accessibilityState={{ selected }}
             key={tab.href.toString()}
-            onPress={() => router.navigate(tab.href)}
+            onPress={() => router.replace(tab.href)}
             style={[
               styles.tab,
               hasCreateTab && styles.memberTab,
@@ -131,10 +131,13 @@ function createStyles(colors: ThemeColors) {
   },
   createTab: {
     position: "relative",
+    alignItems: "center",
   },
   createButton: {
     position: "absolute",
     top: -16,
+    left: "50%",
+    marginLeft: -32,
     width: 64,
     height: 64,
     alignItems: "center",
