@@ -32,5 +32,6 @@ await withDatabase(async (db) => {
       `${name.padEnd(8)} → ${documents.length} en el seed | nuevos: ${result.upsertedCount} | reemplazados: ${result.matchedCount} | total en colección: ${total}`,
     );
   }
-  console.log(`\nCuentas de prueba: cualquier correo del seed con la clave "${SEED_PASSWORD}".`);
+  console.log("\nTodas las alertas del seed están marcadas [SIMULADO] y no son evidencia de incidentes reales.");
+  console.log(`Cuentas de prueba: cualquier correo del seed con la clave "${SEED_PASSWORD}".`);
 });

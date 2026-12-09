@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Alert } from "../models/Alert.js";
@@ -37,27 +37,19 @@ export async function uploadImage(request, response) {
     throw new HttpError(400, "Indica si la imagen es para un reporte o una evidencia.");
   }
 
-  await mkdir(uploadsDirectory, { recursive: true });
   const filename = `${randomUUID()}${extensions[file.mimetype]}`;
-  const fullPath = path.join(uploadsDirectory, filename);
-  await writeFile(fullPath, file.buffer, { flag: "wx" });
-
-  try {
-    const upload = await Upload.create({
-      uploadedBy: request.user.id,
-      kind,
-      filename,
-      contentType: file.mimetype,
-      size: file.size,
-    });
-    response.status(201).json({
-      id: upload.id,
-      url: `/api/uploads/${upload.id}`,
-    });
-  } catch (error) {
-    await unlink(fullPath);
-    throw error;
-  }
+  const upload = await Upload.create({
+    uploadedBy: request.user.id,
+    kind,
+    filename,
+    contentType: file.mimetype,
+    size: file.size,
+    data: file.buffer,
+  });
+  response.status(201).json({
+    id: upload.id,
+    url: `/api/uploads/${upload.id}`,
+  });
 }
 
 export async function getImage(request, response) {
@@ -79,10 +71,21 @@ export async function getImage(request, response) {
     throw new HttpError(403, "No tienes permiso para ver esta imagen.");
   }
 
+  const image = await Upload.findById(request.params.id).select("+data");
+  if (!image) {
+    throw new HttpError(404, "No encontramos esta imagen.");
+  }
+
   const fullPath = path.join(uploadsDirectory, upload.filename);
   response.type(upload.contentType);
   response.set("Cache-Control", "private, no-store");
   response.set("X-Content-Type-Options", "nosniff");
+  if (image.data) {
+    response.send(image.data);
+    return;
+  }
+
+  // Legacy uploads may still exist only as files on the development server.
   response.sendFile(fullPath, (error) => {
     if (error && !response.headersSent) {
       response.status(error.statusCode || 500).json({ error: "No pudimos leer la imagen." });
@@ -90,7 +93,7 @@ export async function getImage(request, response) {
   });
 }
 
-// Elimina el documento de la imagen y su archivo en disco (por ejemplo, al retirar una alerta).
+// Elimina el documento y cualquier archivo heredado del almacenamiento local.
 export async function deleteUploadFile(uploadId) {
   const upload = await Upload.findByIdAndDelete(uploadId);
   if (upload) {

@@ -2,8 +2,8 @@
 
 **Proyecto:** Fixly  
 **Autor:** Benjamin Concha  
-**Fecha de revisión:** 4 de diciembre de 2026  
-**Estado:** avance verificable; la API y Expo responden en la red local. Faltan la prueba presencial en teléfono, los datos reales de demostración y el enlace de despliegue de la API.
+**Fecha de revisión:** 9 de diciembre de 2026
+**Estado:** la API y Expo responden en la red local; se verificaron los roles y el flujo de cierre en MongoDB. Falta desplegar la API y completar evidencia adicional.
 
 ## 1. Propósito y arquitectura
 
@@ -68,7 +68,7 @@ Los esquemas de MongoDB rechazan documentos inválidos. La API también valida e
 - **Actualizar:** encargados y administración avanzan el flujo del caso; cada cambio agrega un evento al historial.
 - **Eliminar:** el miembro puede retirar su propia alerta solo mientras siga pendiente de revisión.
 - **Puntos:** el perfil consulta `GET /api/alerts/points/:userId`. MongoDB calcula 10 puntos por cada alerta cuyo cierre fue aprobado; una cuenta nueva comienza con 0.
-- **Función nativa:** el formulario solicita permiso para usar la cámara o la galería del teléfono y permite adjuntar una foto. La imagen se envía a la API, se asocia a la alerta y sus metadatos quedan en MongoDB. Durante el desarrollo, los archivos de imagen se guardan en el disco del servidor API; un despliegue requiere almacenamiento persistente para esos archivos.
+- **Función nativa:** el formulario solicita permiso para usar la cámara o la galería del teléfono y permite adjuntar una foto. Las nuevas imágenes se envían a la API y sus bytes y metadatos quedan en MongoDB, por lo que sobreviven los reinicios de un host con disco efímero. Los archivos locales antiguos no se migran automáticamente.
 
 ## 4. Verificaciones realizadas
 
@@ -82,12 +82,13 @@ El 4 de diciembre de 2026 se comprobaron los siguientes resultados:
 - `npx expo install --check`: dependencias compatibles con SDK 58; `npx expo-doctor`: 20 de 20 comprobaciones aprobadas.
 - `npx expo export --platform android`: bundle Android generado correctamente.
 - La API y Metro respondieron por la dirección LAN del computador. Esto no sustituye la apertura y prueba de la app en el teléfono.
+- Consulta de solo lectura del 9 de diciembre: en `Fixly` hay 1 admin, 1 encargado y 2 miembros; se encontraron 2 alertas y 3 imágenes. El reporte de TI que describiste tiene evidencia y eventos `created`, `accepted`, `resolved` y `closure_approved`; su `moderationStatus` continúa `pending`, así que no se cuenta como moderado.
 
 Las capturas de la base y las operaciones documentadas están en [docs/img](./img/), incluidas las capturas del seed, los índices y el rechazo de documentos inválidos. Las capturas son evidencia de las ejecuciones de base de datos; **no sustituyen** una captura de la app funcionando en un teléfono.
 
 ## 5. Datos y evidencia pendientes
 
-La base `Fixly` a la que apunta la API tiene actualmente **1 miembro (registrado desde el teléfono), 0 encargados, 0 administradores, 0 alertas y 0 imágenes**. Existe un seed separado, `fixly_avance`, con 12 usuarios, 18 alertas y 18 registros de imágenes. Ese conjunto es de prueba: no se presentará como si fueran reportes reales ni se copiará a la base de la app para aparentar uso real.
+La base `Fixly` tiene 2 alertas y 3 imágenes; una coincide con el reporte de TI que describiste y la otra se titula “Mascara tirada en el hall”. Solo el reporte de TI está confirmado por ti como un incidente real. Existe un seed separado, `fixly_avance`, con 12 usuarios, 27 alertas simuladas y 18 metadatos de imágenes. Cada alerta de prueba está marcada `[SIMULADO]` en el título y aclara en su descripción que es ficticia. Estos registros sirven para probar la app, pero **no cuentan como reportes reales ni como evidencia de incidentes**.
 
 Antes de cerrar la entrega se debe:
 
@@ -97,7 +98,7 @@ Antes de cerrar la entrega se debe:
 - [ ] Recorrer creación, atención y revisión de una alerta con los tres roles.
 - [ ] Probar cámara y galería, incluida la denegación del permiso, y guardar capturas de los resultados.
 - [ ] Mostrar en Atlas las tres colecciones y los documentos reales que se usaron en la prueba.
-- [ ] Desplegar la API y registrar aquí su URL. Confirmar que el servicio desplegado puede conectarse a Atlas y conservar las imágenes subidas.
+- [ ] Desplegar la API en Render Free y registrar aquí su URL. El Blueprint está en `render.yaml`; ingresar `MONGODB_URI` en el panel del host y aplicar el esquema actualizado a `Fixly` antes de subir nuevas imágenes. El plan gratuito puede suspenderse por inactividad; las imágenes nuevas quedan en Atlas, no en el disco efímero del servicio.
 - [ ] Añadir capturas propias de la app y completar los resultados observados durante la defensa.
 
 ## 6. Uso de herramientas de IA

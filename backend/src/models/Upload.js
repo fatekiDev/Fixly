@@ -16,6 +16,7 @@ const uploadSchema = new mongoose.Schema(
       required: true,
     },
     size: { type: Number, required: true },
+    data: { type: Buffer, select: false },
   },
   { timestamps: true },
 );

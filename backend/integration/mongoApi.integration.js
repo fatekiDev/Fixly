@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { unlink } from "node:fs/promises";
 import mongoose from "mongoose";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
@@ -44,12 +43,6 @@ after(async () => {
   if (!databaseConnected) return;
 
   await Alert.deleteMany({ _id: { $in: createdAlertIds } });
-  const uploads = await Upload.find({ _id: { $in: createdUploadIds } });
-  await Promise.all(
-    uploads.map((upload) =>
-      unlink(new URL(`../uploads/${upload.filename}`, import.meta.url)),
-    ),
-  );
   await Upload.deleteMany({ _id: { $in: createdUploadIds } });
   await User.deleteMany({ _id: { $in: createdUserIds } });
   await mongoose.disconnect();
@@ -203,6 +196,9 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   });
   assert.equal(uploadedPhoto.status, 201);
   createdUploadIds.push(uploadedPhoto.data.id);
+  const storedPhoto = await Upload.findById(uploadedPhoto.data.id).select("+data");
+  assert.ok(Buffer.isBuffer(storedPhoto.data));
+  assert.ok(storedPhoto.data.length > 0);
 
   const memberProfile = await api("/api/auth/me", { token: memberToken });
   assert.equal(memberProfile.status, 200);

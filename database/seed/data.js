@@ -1,4 +1,4 @@
-// Datos de prueba del avance: una institución (campus universitario) usando Fixly durante noviembre 2026.
+// Datos ficticios para demostrar Fixly; no representan incidentes reales ni sirven como evidencia.
 // Los _id son fijos para que el seed sea idempotente (volver a ejecutarlo reemplaza, no duplica).
 import { ObjectId } from "mongodb";
 
@@ -51,6 +51,15 @@ const alertSpecs = [
   { n: 16, title: "Calefactor no enciende", description: "El calefactor de la sala de reuniones no enciende; la sala está muy fría en la mañana.", reporter: 6, area: "Mantenimiento", urgency: "medium", location: "Sala de reuniones", building: "Edificio Administrativo", createdAt: "2026-11-30T08:10:00", flow: [] },
   { n: 17, title: "Luz de emergencia sin batería", description: "La luz de emergencia de la escalera norte no enciende al presionar el botón de prueba.", reporter: 2, area: "Mantenimiento", urgency: "high", location: "Escalera norte, segundo piso", building: "Biblioteca Central", createdAt: "2026-11-16T10:30:00", flow: ["approve", "accept", "resolve", "close"], photo: true },
   { n: 18, title: "Casillero con chapa trabada", description: "El casillero 48 no abre con su llave; la chapa gira pero no libera la puerta.", reporter: 1, area: "Mantenimiento", urgency: "low", location: "Pasillo de casilleros, primer piso", building: "Edificio de Laboratorios", createdAt: "2026-11-26T09:00:00", flow: ["approve", "accept", "resolve"] },
+  { n: 19, title: "Proyector sin conexión en sala de prueba", description: "El proyector de demostración no recibe señal del equipo de prueba.", reporter: 3, area: "TI", urgency: "high", location: "Sala de prueba 102", building: "Edificio de Pruebas", createdAt: "2026-12-01T10:10:00", flow: ["approve", "accept"] },
+  { n: 20, title: "Fuga bajo lavamanos de prueba", description: "Se observa una fuga simulada bajo el lavamanos instalado para la demostración.", reporter: 5, area: "Mantenimiento", urgency: "medium", location: "Baño de prueba 1", building: "Edificio de Pruebas", createdAt: "2026-12-02T11:20:00", flow: ["approve"] },
+  { n: 21, title: "Contenedor lleno en patio de prueba", description: "El contenedor de utilería aparece lleno en el escenario de demostración.", reporter: 1, area: "Aseo", urgency: "low", location: "Patio de prueba", building: "Edificio de Pruebas", createdAt: "2026-12-03T09:30:00", flow: [] },
+  { n: 22, title: "Baranda suelta en escalera de prueba", description: "Incidente ficticio para ensayar el rechazo de un reporte durante la moderación.", reporter: 4, area: "Construcción", urgency: "high", location: "Escalera de prueba", building: "Edificio de Pruebas", createdAt: "2026-12-04T14:00:00", flow: ["decline"] },
+  { n: 23, title: "Wifi intermitente en sala de prueba", description: "La red aislada del entorno de demostración se desconecta de forma intermitente.", reporter: 2, area: "TI", urgency: "medium", location: "Sala de prueba 204", building: "Edificio de Pruebas", createdAt: "2026-12-05T08:40:00", flow: ["approve"] },
+  { n: 24, title: "Silla inestable en puesto de prueba", description: "Silla de utilería usada para demostrar la asignación al área de mantenimiento.", reporter: 6, area: "Mantenimiento", urgency: "low", location: "Puesto de prueba 5", building: "Edificio de Pruebas", createdAt: "2026-12-06T12:15:00", flow: ["approve", "accept"] },
+  { n: 25, title: "Dispensador vacío en baño de prueba", description: "El dispensador de utilería se muestra vacío en el escenario de demostración.", reporter: 5, area: "Aseo", urgency: "medium", location: "Baño de prueba 2", building: "Edificio de Pruebas", createdAt: "2026-12-07T10:05:00", flow: ["approve", "accept"] },
+  { n: 26, title: "Ventana atascada en sala de prueba", description: "Ventana de utilería bloqueada para practicar la creación de una alerta.", reporter: 3, area: "Construcción", urgency: "medium", location: "Sala de prueba 110", building: "Edificio de Pruebas", createdAt: "2026-12-08T08:15:00", flow: [] },
+  { n: 27, title: "Luz apagada en pasillo de prueba", description: "La luminaria de utilería está desconectada como parte del caso ficticio.", reporter: 1, area: "Mantenimiento", urgency: "low", location: "Pasillo de prueba", building: "Edificio de Pruebas", createdAt: "2026-12-08T13:15:00", flow: ["approve"] },
 ];
 
 export const uploads = [];
@@ -85,8 +94,8 @@ export const alerts = alertSpecs.map((spec) => {
   const manager = managerOf[spec.area];
   const alert = {
     _id: alertId(spec.n),
-    title: spec.title,
-    description: spec.description,
+    title: `[SIMULADO] ${spec.title}`,
+    description: `Caso ficticio de demostración; no corresponde a un incidente real. ${spec.description}`,
     reporterId: reporter._id,
     area: spec.area,
     urgency: spec.urgency,

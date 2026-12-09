@@ -134,7 +134,7 @@ export const alertsSchema = {
 // ---------------------------------------------------------------- uploads
 export const uploadsSchema = {
   bsonType: "object",
-  title: "Metadatos de una imagen subida (reporte o evidencia)",
+  title: "Imagen subida (reporte o evidencia) y sus metadatos",
   required: ["uploadedBy", "kind", "filename", "contentType", "size", "createdAt", "updatedAt"],
   additionalProperties: false,
   properties: {
@@ -148,6 +148,7 @@ export const uploadsSchema = {
     },
     contentType: { enum: ["image/jpeg", "image/png", "image/webp"] },
     size: { bsonType: "int", minimum: 1, maximum: 5242880, description: "Bytes, máximo 5 MB" },
+    data: { bsonType: "binData", description: "Bytes de la imagen; opcional para metadatos de prueba heredados" },
     ...timestamps,
   },
 };

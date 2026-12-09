@@ -196,7 +196,9 @@ Cada colección se crea con un validador `$jsonSchema` (`validationLevel: "stric
 |---|---|---|---|
 | `users` | name, email, passwordHash, role, createdAt, updatedAt | `email` con patrón en minúsculas; `passwordHash` debe ser un hash bcrypt (`^\$2[aby]\$...`); `role` ∈ {member, manager, admin}; `area` ∈ 4 áreas; fechas `date` | `oneOf`: un **encargado debe tener área** y un miembro/admin **no** debe tenerla |
 | `alerts` | title, description, reporterId, area, urgency, status, moderationStatus, location, building, history, createdAt, updatedAt | largos mínimos/máximos (título 4–100, descripción 10–2000); enums de área, urgencia, estado y moderación; referencias `objectId`; `history` con 1 a 50 eventos tipados | `anyOf`: una alerta **en atención debe tener encargado**; una **resuelta o aprobada debe tener encargado y evidencia** |
-| `uploads` | uploadedBy, kind, filename, contentType, size, createdAt, updatedAt | `kind` ∈ {report, evidence}; `contentType` ∈ {jpeg, png, webp}; `size` entero entre 1 B y 5 MB; `filename` con formato UUID | — |
+| `uploads` | uploadedBy, kind, filename, contentType, size, createdAt, updatedAt | `kind` ∈ {report, evidence}; `contentType` ∈ {jpeg, png, webp}; `size` entero entre 1 B y 5 MB; `filename` con formato UUID; `data` binario opcional para imágenes heredadas/de prueba | — |
+
+`uploads.data` es un campo BSON `binData` opcional para conservar los bytes de las imágenes junto a sus metadatos; la API solo lo selecciona al servir una imagen autorizada. El límite de 5 MB lo aplica el middleware de subida.
 
 `additionalProperties: false` en las tres colecciones: no se pueden colar campos no definidos.
 
@@ -334,7 +336,7 @@ Requisitos: Node.js 20+ y una base MongoDB (Atlas o local con `docker compose up
 3. **Crear colecciones con validación e índices:** `npm run schema`
    ![](img/schema.png)
 
-4. **Cargar los datos de prueba:** `npm run seed` — 12 usuarios, 18 alertas y 18 imágenes relacionadas entre sí. Se puede repetir: la segunda vez reemplaza los mismos `_id` y no duplica.
+4. **Cargar los datos de prueba:** `npm run seed` — 12 usuarios, 27 alertas simuladas y 18 metadatos de imágenes. Cada alerta lleva `[SIMULADO]` en el título y aclara en la descripción que es ficticia; estos datos solo sirven para demostración y no cuentan como evidencia real. Se puede repetir: reemplaza los mismos `_id` y no duplica.
    ![](img/seed-1.png)
    ![](img/seed-2.png)
 
@@ -349,7 +351,9 @@ Cuentas de prueba del seed: cualquier correo de `database/seed/data.js` (por eje
 
 ### Relación con la app (Avance N°2)
 
-La app móvil ya lee y escribe en MongoDB a través de la API (`backend/`), que usa la base **`Fixly`** con **los mismos validadores e índices** (se aplicaron con `MONGODB_DB=Fixly npm run schema`). Esa base contiene solo **datos reales** creados desde el teléfono; los datos de prueba quedan en `fixly_avance`. Para apuntar la app a los datos de prueba durante una demostración basta con cambiar la base en `MONGODB_URI` del `backend/.env`.
+La app móvil ya lee y escribe en MongoDB a través de la API (`backend/`), que usa la base **`Fixly`** con **los mismos validadores e índices** (se aplicaron con `MONGODB_DB=Fixly npm run schema`). Esa base contiene los datos creados desde el teléfono; los datos de prueba quedan en `fixly_avance`. Para apuntar la app a los datos de prueba durante una demostración basta con cambiar la base en `MONGODB_URI` del `backend/.env`.
+
+La API guarda los bytes nuevos en `uploads.data` (BSON `binData`) en vez de depender del disco local, para que las imágenes sobrevivan reinicios de un host gratuito con sistema de archivos efímero. Antes de desplegar una versión que guarda el campo, hay que aplicar el esquema actualizado a `Fixly` desde un entorno con permisos de administración de la base.
 
 | Trabajo 3 | Dónde se usa en la app |
 |---|---|
