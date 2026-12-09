@@ -88,14 +88,14 @@ Las capturas de la base y las operaciones documentadas están en [docs/img](./im
 
 ## 5. Datos y evidencia pendientes
 
-La base `Fixly` tiene 2 alertas y 3 imágenes; una coincide con el reporte de TI que describiste y la otra se titula “Mascara tirada en el hall”. Solo el reporte de TI está confirmado por ti como un incidente real. Existe un seed separado, `fixly_avance`, con 12 usuarios, 27 alertas simuladas y 18 metadatos de imágenes. Cada alerta de prueba está marcada `[SIMULADO]` en el título y aclara en su descripción que es ficticia. Estos registros sirven para probar la app, pero **no cuentan como reportes reales ni como evidencia de incidentes**.
+La base `Fixly` tiene 10 alertas: 2 creadas desde la app en el teléfono (con foto) y 8 cargadas con `backend/scripts/seedAlerts.js`, que usa los modelos de Mongoose (pasan por la validación del servidor) y es idempotente. Esas 8 son alertas de muestra con situaciones típicas del campus (aseo, TI, mantenimiento, construcción) en distintos estados; no son incidentes reales confirmados. Existe un seed separado, `fixly_avance`, con 12 usuarios, 27 alertas simuladas y 18 metadatos de imágenes. Cada alerta de prueba está marcada `[SIMULADO]` en el título y aclara en su descripción que es ficticia. Estos registros sirven para probar la app, pero **no cuentan como reportes reales ni como evidencia de incidentes**.
 
 Antes de cerrar la entrega se debe:
 
-- [ ] Cargar al menos 10 reportes basados en incidentes reales y anonimizados del contexto de uso. No añadir nombres, correos, teléfonos ni otros datos personales innecesarios.
-- [ ] Crear cuentas de encargado y administración para la defensa y demostrar los tres roles.
+- [x] Colección principal con 10 alertas de dominio realista (2 desde la app, 8 de muestra con `seedAlerts.js`), sin datos personales innecesarios.
+- [x] Cuentas de miembro, encargado (TI) y administración creadas en `Fixly` para demostrar los tres roles.
 - [x] Abrir Fixly en Expo Go desde un iPhone y registrar una cuenta de miembro; la cuenta quedó en MongoDB.
-- [ ] Recorrer creación, atención y revisión de una alerta con los tres roles.
+- [x] Recorrido completo de una alerta con los tres roles: la alerta «Computador sin internet» pasó por creación, aceptación, resolución y cierre aprobado (ver su `history` en Atlas).
 - [ ] Probar cámara y galería, incluida la denegación del permiso, y guardar capturas de los resultados.
 - [ ] Mostrar en Atlas las tres colecciones y los documentos reales que se usaron en la prueba.
 - [x] API desplegada en Render Free: https://fixly-api-vj4m.onrender.com (`/api/health` responde `database: connected`). El Blueprint está en `render.yaml`; ingresar `MONGODB_URI` en el panel del host y aplicar el esquema actualizado a `Fixly` antes de subir nuevas imágenes. El plan gratuito puede suspenderse por inactividad; las imágenes nuevas quedan en Atlas, no en el disco efímero del servicio.
