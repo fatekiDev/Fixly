@@ -304,15 +304,15 @@ function createStyles(colors: ThemeColors) {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.danger,
     borderRadius: radii.field,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.dangerBackground,
   },
   pressed: {
     opacity: 0.7,
   },
   signOutText: {
-    color: colors.text,
+    color: colors.danger,
     fontFamily: fontFamily.semiBold,
     fontSize: 16,
   },

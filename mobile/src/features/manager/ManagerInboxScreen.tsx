@@ -99,7 +99,11 @@ export function ManagerInboxScreen() {
             <ScreenTitle
               title="Bandeja"
               subtitle={`Área: ${user.area} · ${newAlerts.length} alertas nuevas`}
-              action={{ label: "Cerrar sesión", onPress: handleSignOut }}
+              action={{
+                label: "Cerrar sesión",
+                onPress: handleSignOut,
+                destructive: true,
+              }}
             />
             <FilterPills options={options} onSelect={setFilter} selected={filter} />
             {error ? (

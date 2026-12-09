@@ -8,6 +8,7 @@ type ScreenTitleProps = {
   action?: {
     label: string;
     onPress: () => void;
+    destructive?: boolean;
   };
 };
 
@@ -23,7 +24,14 @@ export function ScreenTitle({ title, subtitle, action }: ScreenTitleProps) {
             onPress={action.onPress}
             style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
           >
-            <Text style={styles.actionText}>{action.label}</Text>
+            <Text
+              style={[
+                styles.actionText,
+                action.destructive && styles.destructiveActionText,
+              ]}
+            >
+              {action.label}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -62,6 +70,9 @@ function createStyles(colors: ThemeColors) {
     color: colors.primary,
     fontFamily: fontFamily.medium,
     fontSize: 14,
+  },
+  destructiveActionText: {
+    color: colors.danger,
   },
   subtitle: {
     color: colors.textSecondary,

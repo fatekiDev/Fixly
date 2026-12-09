@@ -87,7 +87,11 @@ export function ManagerHistoryScreen() {
             <ScreenTitle
               title="Bitácora"
               subtitle="Tu historial de trabajo"
-              action={{ label: "Cerrar sesión", onPress: handleSignOut }}
+              action={{
+                label: "Cerrar sesión",
+                onPress: handleSignOut,
+                destructive: true,
+              }}
             />
             <ThemeSelector />
             <View style={styles.stats}>

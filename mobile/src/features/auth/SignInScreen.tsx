@@ -183,6 +183,7 @@ function createStyles(colors: ThemeColors) {
     paddingVertical: spacing.xs,
   },
   footerLink: {
+    alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
   },
@@ -204,10 +205,8 @@ function createStyles(colors: ThemeColors) {
     lineHeight: 24,
   },
   footer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: spacing.xs,
+    alignItems: "center",
+    gap: 0,
     marginTop: "auto",
     paddingTop: spacing.md,
   },
