@@ -98,7 +98,7 @@ Antes de cerrar la entrega se debe:
 - [ ] Recorrer creación, atención y revisión de una alerta con los tres roles.
 - [ ] Probar cámara y galería, incluida la denegación del permiso, y guardar capturas de los resultados.
 - [ ] Mostrar en Atlas las tres colecciones y los documentos reales que se usaron en la prueba.
-- [ ] Desplegar la API en Render Free y registrar aquí su URL. El Blueprint está en `render.yaml`; ingresar `MONGODB_URI` en el panel del host y aplicar el esquema actualizado a `Fixly` antes de subir nuevas imágenes. El plan gratuito puede suspenderse por inactividad; las imágenes nuevas quedan en Atlas, no en el disco efímero del servicio.
+- [x] API desplegada en Render Free: https://fixly-api-vj4m.onrender.com (`/api/health` responde `database: connected`). El Blueprint está en `render.yaml`; ingresar `MONGODB_URI` en el panel del host y aplicar el esquema actualizado a `Fixly` antes de subir nuevas imágenes. El plan gratuito puede suspenderse por inactividad; las imágenes nuevas quedan en Atlas, no en el disco efímero del servicio.
 - [ ] Añadir capturas propias de la app y completar los resultados observados durante la defensa.
 
 ## 6. Uso de herramientas de IA

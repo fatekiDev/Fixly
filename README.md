@@ -164,6 +164,9 @@ La base de la app (`Fixly`) no trae datos de prueba: los miembros se registran d
 
 ### Backend API
 
+API desplegada en Render (plan gratis, se suspende por inactividad; abre la URL antes de usar la app): https://fixly-api-vj4m.onrender.com. La app la usa con `EXPO_PUBLIC_API_URL` en `mobile/.env.local`; la cadena de MongoDB vive solo en el backend (`MONGODB_URI` en Render).
+
+
 Consulta la [guía del backend](backend/README.md) para configurar MongoDB, iniciar la API y crear cuentas de encargado o administrador.
 
 ## Contexto
