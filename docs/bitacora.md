@@ -97,9 +97,25 @@ Antes de cerrar la entrega se debe:
 - [x] Abrir Fixly en Expo Go desde un iPhone y registrar una cuenta de miembro; la cuenta quedó en MongoDB.
 - [x] Recorrido completo de una alerta con los tres roles: la alerta «Computador sin internet» pasó por creación, aceptación, resolución y cierre aprobado (ver su `history` en Atlas).
 - [ ] Probar cámara y galería, incluida la denegación del permiso, y guardar capturas de los resultados.
-- [ ] Mostrar en Atlas las tres colecciones y los documentos reales que se usaron en la prueba.
+- [x] Documentos reales en Atlas: la alerta del recorrido y sus imágenes en `uploads` (capturas abajo). En la defensa se muestran las tres colecciones en vivo.
 - [x] API desplegada en Render Free: https://fixly-api-vj4m.onrender.com (`/api/health` responde `database: connected`). El Blueprint está en `render.yaml`; ingresar `MONGODB_URI` en el panel del host y aplicar el esquema actualizado a `Fixly` antes de subir nuevas imágenes. El plan gratuito puede suspenderse por inactividad; las imágenes nuevas quedan en Atlas, no en el disco efímero del servicio.
-- [ ] Añadir capturas propias de la app y completar los resultados observados durante la defensa.
+- [x] Capturas propias de la app en el teléfono (ver tabla de abajo).
+
+### Capturas tomadas en el teléfono (iPhone, Expo Go, API en Render)
+
+Recorrido real de la alerta «Computador sin internet» con los tres roles. La foto se tomó con `expo-image-picker`, se subió a `POST /api/uploads`, quedó guardada en la colección `uploads` y la alerta la referencia con `photoMediaId` (reporte) y `evidenceMediaId` (cierre).
+
+| Miembro: detalle con foto e historial | Encargado TI: bandeja «En atención» | Encargado: caso resuelto, espera revisión |
+|---|---|---|
+| <img src="./img/app-01-miembro-detalle-alerta-con-foto.png" width="220"> | <img src="./img/app-02-encargado-bandeja-en-atencion.png" width="220"> | <img src="./img/app-03-encargado-alerta-resuelta.png" width="220"> |
+
+| Admin: moderación | Admin: verificar cierre (foto antes / evidencia después) | Miembro: +10 puntos tras el cierre | Encargado: bitácora |
+|---|---|---|---|
+| <img src="./img/app-04-admin-moderacion.png" width="170"> | <img src="./img/app-05-admin-verificar-cierre-fotos.png" width="170"> | <img src="./img/app-06-miembro-perfil-puntos.png" width="170"> | <img src="./img/app-07-encargado-bitacora.png" width="170"> |
+
+**El mismo dato en Atlas:** el documento de la alerta con sus referencias y el historial embebido, y la colección `uploads` con la foto de reporte y la de evidencia.
+
+<img src="./img/atlas-01-documento-alerta.png" width="420"> <img src="./img/atlas-02-coleccion-uploads.png" width="420">
 
 ## 6. Uso de herramientas de IA
 
