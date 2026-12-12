@@ -16,10 +16,11 @@ import {
   reviewClosure,
 } from "../controllers/alertController.js";
 import { authenticate } from "../middleware/authenticate.js";
+import { requireApprovedProfile } from "../middleware/requireApprovedProfile.js";
 import { requireRole } from "../middleware/requireRole.js";
 
 const router = Router();
-router.use(authenticate);
+router.use(authenticate, requireApprovedProfile);
 
 router.get("/", listAlerts);
 router.post("/", requireRole("member"), createAlert);

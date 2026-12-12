@@ -11,6 +11,8 @@ Miembro publica alerta (foto, lugar, área, urgencia)
    → Admin aprueba el cierre → el miembro gana +10 puntos
 ```
 
+Las cuentas nuevas de miembros adjuntan una foto de perfil que administración revisa manualmente. Mientras esté pendiente o rechazada, la API limita la cuenta al perfil; tras un rechazo hay 7 días para reemplazar la foto. Si vence el plazo, se elimina la cuenta y se anonimizan las referencias de sus alertas.
+
 Todo lo que se ejecuta en la base está en [`database/`](../database/):
 
 ```
@@ -78,6 +80,10 @@ erDiagram
         string passwordHash "bcrypt"
         string role "member | manager | admin"
         string area "solo encargados"
+        ObjectId profilePhotoMediaId "ref uploads, foto privada"
+        string profilePhotoStatus "pending | approved | rejected | deleting"
+        date profilePhotoReviewDeadline
+        string profilePhotoRejectionReason
         array pushTokens "EMBEBIDO"
         date createdAt
         date updatedAt
@@ -110,7 +116,7 @@ erDiagram
     UPLOADS {
         ObjectId _id
         ObjectId uploadedBy "ref users"
-        string kind "report | evidence"
+        string kind "report | evidence | profile"
         string filename "único"
         string contentType
         int size
@@ -194,9 +200,9 @@ Cada colección se crea con un validador `$jsonSchema` (`validationLevel: "stric
 
 | Colección | Campos obligatorios | Tipos y valores permitidos | Reglas de negocio |
 |---|---|---|---|
-| `users` | name, email, passwordHash, role, createdAt, updatedAt | `email` con patrón en minúsculas; `passwordHash` debe ser un hash bcrypt (`^\$2[aby]\$...`); `role` ∈ {member, manager, admin}; `area` ∈ 4 áreas; fechas `date` | `oneOf`: un **encargado debe tener área** y un miembro/admin **no** debe tenerla |
+| `users` | name, email, passwordHash, role, createdAt, updatedAt | `email` con patrón en minúsculas; `passwordHash` debe ser un hash bcrypt (`^\$2[aby]\$...`); `role` ∈ {member, manager, admin}; `area` ∈ 4 áreas; foto y estado de revisión opcionales para cuentas exentas; fechas `date` | `oneOf`: un **encargado debe tener área** y un miembro/admin **no** debe tenerla |
 | `alerts` | title, description, reporterId, area, urgency, status, moderationStatus, location, building, history, createdAt, updatedAt | largos mínimos/máximos (título 4–100, descripción 10–2000); enums de área, urgencia, estado y moderación; referencias `objectId`; `history` con 1 a 50 eventos tipados | `anyOf`: una alerta **en atención debe tener encargado**; una **resuelta o aprobada debe tener encargado y evidencia** |
-| `uploads` | uploadedBy, kind, filename, contentType, size, createdAt, updatedAt | `kind` ∈ {report, evidence}; `contentType` ∈ {jpeg, png, webp}; `size` entero entre 1 B y 5 MB; `filename` con formato UUID; `data` binario opcional para imágenes heredadas/de prueba | — |
+| `uploads` | uploadedBy, kind, filename, contentType, size, createdAt, updatedAt | `kind` ∈ {report, evidence, profile}; `contentType` ∈ {jpeg, png, webp}; `size` entero entre 1 B y 5 MB; `filename` con formato UUID; `data` binario opcional para imágenes heredadas/de prueba | Las fotos `profile` solo las ve su dueño o administración |
 
 `uploads.data` es un campo BSON `binData` opcional para conservar los bytes de las imágenes junto a sus metadatos; la API solo lo selecciona al servir una imagen autorizada. El límite de 5 MB lo aplica el middleware de subida.
 
@@ -221,6 +227,7 @@ La regla usada fue: **embeber lo que se lee siempre junto al padre y no tiene vi
 | **Tokens push del usuario** (`users.pushTokens[]`) | **Embebido** | Son pocos (uno por dispositivo, máximo 10), pertenecen solo a ese usuario y se leen junto a él al enviar una notificación. `$addToSet` / `$pull` evitan duplicados. |
 | **Quién reporta y quién atiende** (`alerts.reporterId`, `alerts.managerId`) | **Referencia** a `users` | Un usuario participa en **muchas** alertas (relación 1:N sin límite). Si se embebiera el usuario completo habría que actualizar cientos de documentos al cambiar su nombre, y se duplicarían datos sensibles (correo, hash). Las listas solo necesitan el `_id` para filtrar (`reporterId = yo`); el nombre se une con `$lookup`/`populate` solo en el detalle. |
 | **Foto y evidencia** (`alerts.photoMediaId`, `evidenceMediaId`) | **Referencia** a `uploads` | La imagen tiene **permisos propios** (la API revisa dueño/encargado/admin antes de entregarla), existe antes que la alerta (se sube primero y luego se asocia) y la lista de alertas no la necesita. Embeber los metadatos obligaría a traerlos en cada listado. |
+| **Foto de perfil** (`users.profilePhotoMediaId`) | **Referencia** a `uploads` | Tiene acceso privado (dueño/admin), se reemplaza sin duplicar bytes y se elimina junto a la cuenta si vence un rechazo. |
 | **Áreas** (`Aseo`, `TI`, `Mantenimiento`, `Construcción`) | **Valor embebido validado por enum** | Son un catálogo pequeño y estable; un `enum` en el `$jsonSchema` las valida sin necesitar una colección y un `$lookup`. |
 
 Así el modelo **no copia tablas relacionales**: lo que en SQL serían las tablas `alert_events` y `push_tokens` vive dentro de su documento padre, y solo se referencia donde la relación es realmente N:M o tiene vida propia.
@@ -249,7 +256,7 @@ Las consultas están en [`database/queries/screen-queries.js`](../database/queri
 | **E3 Bitácora** · casos | `alerts.find({ managerId, status: { $in: [...] } }).sort({ createdAt: -1 })` | ![](img/queries-07-e3-bitacora-casos-resueltos-por-el-encargado.png) |
 | **A1 Moderación** | `alerts.find({ moderationStatus: "pending" }).sort({ createdAt: -1 })` | ![](img/queries-08-a1-moderacion-publicaciones-pendientes.png) |
 | **A2 Verificar cierre** | `alerts.find({ status: "awaiting_review" }).sort({ createdAt: -1 })` | ![](img/queries-09-a2-verificar-cierre-cierres-pendientes.png) |
-| **Admin Usuarios** | `users.find({}, { name, email, role, area }).sort({ role: 1, area: 1, name: 1 })` (sin hash ni tokens) | ![](img/queries-10-admin-usuarios-listado-ordenado-por-rol-area-y-nombre.png) |
+| **Admin Usuarios** | `users.find({}, { name, email, role, area, profilePhotoMediaId, profilePhotoStatus, profilePhotoReviewDeadline, profilePhotoRejectionReason }).sort({ role: 1, area: 1, name: 1 })` (sin hash ni tokens) | ![](img/queries-10-admin-usuarios-listado-ordenado-por-rol-area-y-nombre.png) |
 
 ### Escritura (crear, actualizar, eliminar)
 
@@ -257,7 +264,8 @@ El script crea sus propios documentos, recorre el flujo completo y al final los 
 
 | Pantalla | Operación | Resultado |
 |---|---|---|
-| **R1 Crear cuenta** | `users.insertOne({ ..., passwordHash: bcrypt, role: "member" })` | ![](img/queries-11-r1-crear-cuenta-insertone-en-users.png) |
+| **R1 Crear cuenta** | `uploads.insertOne(foto profile)` + `users.insertOne({ ..., passwordHash: bcrypt, role: "member", profilePhotoStatus: "pending" })` | ![](img/queries-11-r1-crear-cuenta-insertone-en-users.png) |
+| **Admin Usuarios** · foto de perfil | Actualizar `profilePhotoStatus`; si se rechaza, guardar motivo y fecha límite de 7 días. Al vencer, borrar usuario/foto y anonimizar alertas e historial | Revisión manual en la API |
 | **M2 Nueva alerta** | `alerts.insertOne({ ..., status: "new", moderationStatus: "pending", history: [created] })` | ![](img/queries-12-m2-nueva-alerta-insertone-en-alerts.png) |
 | **M3 Retirar alerta** (eliminar) | `alerts.deleteOne({ _id, reporterId, status: "new", moderationStatus: "pending" })` — solo el dueño y solo si nadie la revisó | ![](img/queries-13-m3-retirar-alerta-deleteone-solo-si-sigue-pendiente.png) |
 | **A1 Moderación** (aprobar) | `updateOne({ _id, moderationStatus: "pending" }, { $set, $push: { history } })` | ![](img/queries-14-a1-moderacion-updateone-aprobar-publicacion.png) |
@@ -285,6 +293,7 @@ Definidos en [`database/schema/indexes.js`](../database/schema/indexes.js) y rep
 |---|---|---|---|
 | `users` | `{ email: 1 }` | **único** | L1 Iniciar sesión y R1 Crear cuenta (además impide correos duplicados) |
 | `users` | `{ role: 1, area: 1, name: 1 }` | compuesto | E2 Derivar alerta (buscar el encargado de un área) y Admin Usuarios (orden rol/área/nombre) |
+| `users` | `{ profilePhotoStatus: 1, profilePhotoReviewDeadline: 1 }` | compuesto | Admin Usuarios y localizar fotos rechazadas cuyo plazo venció |
 | `alerts` | `{ reporterId: 1, createdAt: -1 }` | compuesto | M1 Mis alertas y M4 Puntos |
 | `alerts` | `{ area: 1, status: 1, createdAt: -1 }` | compuesto | E1 Bandeja del encargado |
 | `alerts` | `{ moderationStatus: 1, createdAt: -1 }` | compuesto | A1 Moderación |

@@ -32,9 +32,9 @@ La base de la aplicación usa tres colecciones:
 
 | Colección | Contenido |
 |---|---|
-| `users` | Nombre, correo, hash de contraseña, rol y área cuando corresponde. |
+| `users` | Nombre, correo, hash de contraseña, rol y área cuando corresponde; los miembros registran el estado de revisión de su foto de perfil. |
 | `alerts` | Reporte, ubicación, urgencia, estado, referencias a usuarios e imágenes e historial de eventos embebido. |
-| `uploads` | Metadatos de fotos y evidencias: autor, tipo, nombre, formato y tamaño. |
+| `uploads` | Metadatos y bytes de fotos de perfil, reportes y evidencias: autor, tipo, nombre, formato y tamaño. |
 
 El historial se guarda dentro de la alerta porque sus eventos se consultan junto con el caso. Las cuentas y las imágenes se relacionan mediante identificadores. El diagrama, ejemplos de documentos, validadores, índices y consultas se encuentran en [bd-nosql.md](./bd-nosql.md).
 
@@ -69,6 +69,7 @@ Los esquemas de MongoDB rechazan documentos inválidos. La API también valida e
 - **Eliminar:** el miembro puede retirar su propia alerta solo mientras siga pendiente de revisión.
 - **Puntos:** el perfil consulta `GET /api/alerts/points/:userId`. MongoDB calcula 10 puntos por cada alerta cuyo cierre fue aprobado; una cuenta nueva comienza con 0.
 - **Función nativa:** el formulario solicita permiso para usar la cámara o la galería del teléfono y permite adjuntar una foto. Las nuevas imágenes se envían a la API y sus bytes y metadatos quedan en MongoDB, por lo que sobreviven los reinicios de un host con disco efímero. Los archivos locales antiguos no se migran automáticamente.
+- **Verificación del perfil:** el registro exige una foto clara del rostro y consentimiento para la revisión manual. Administración puede aprobarla o rechazarla desde Usuarios; una foto pendiente o rechazada restringe al miembro al perfil. El rechazo da 7 días para reemplazarla; al vencer, la cuenta y la foto se eliminan y sus alertas quedan anonimizadas. Los roles de gestión creados por terminal están exentos.
 
 ## 4. Verificaciones realizadas
 

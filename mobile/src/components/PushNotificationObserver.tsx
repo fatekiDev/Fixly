@@ -6,7 +6,7 @@ import { useAlerts } from "@/features/alerts/AlertProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 export function PushNotificationObserver() {
-  const { user, isRestoring } = useAuth();
+  const { user, isRestoring, refreshUser } = useAuth();
   const { refreshAlerts } = useAlerts();
   const [response, setResponse] =
     useState<Notifications.NotificationResponse | null>(() =>
@@ -25,6 +25,24 @@ export function PushNotificationObserver() {
     if (isRestoring || !user || !response) return;
 
     const data = response.notification.request.content.data;
+    if (data?.type === "profile-photo-review" && user.role === "member") {
+      let active = true;
+      void refreshUser()
+        .catch((error: unknown) => {
+          console.error("No se pudo actualizar el estado de la foto de perfil.", error);
+        })
+        .finally(() => {
+          if (!active) return;
+          router.replace("/member/profile");
+          Notifications.clearLastNotificationResponse();
+          setResponse(null);
+        });
+
+      return () => {
+        active = false;
+      };
+    }
+
     const alertId = data?.alertId;
     if (!data || typeof alertId !== "string" || data.destination !== user.role) {
       Notifications.clearLastNotificationResponse();
@@ -51,7 +69,7 @@ export function PushNotificationObserver() {
     return () => {
       active = false;
     };
-  }, [isRestoring, refreshAlerts, response, user]);
+  }, [isRestoring, refreshAlerts, refreshUser, response, user]);
 
   return null;
 }

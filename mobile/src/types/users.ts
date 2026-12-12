@@ -9,6 +9,10 @@ export type AuthUser = {
   email: string;
   role: UserRole;
   area?: AlertArea;
+  profilePhotoUrl?: string;
+  profilePhotoStatus?: "pending" | "approved" | "rejected" | "deleting";
+  profilePhotoReviewDeadline?: number;
+  profilePhotoRejectionReason?: string;
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {

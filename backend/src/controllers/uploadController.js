@@ -14,6 +14,25 @@ const extensions = {
   "image/webp": ".webp",
 };
 
+export async function createUploadDocument(uploadedBy, kind, file) {
+  if (!file) {
+    throw new HttpError(400, "Selecciona una imagen para subir.");
+  }
+  if (!verifyImageSignature(file)) {
+    throw new HttpError(415, "El archivo no contiene una imagen JPG, PNG o WebP válida.");
+  }
+
+  const filename = `${randomUUID()}${extensions[file.mimetype]}`;
+  return Upload.create({
+    uploadedBy,
+    kind,
+    filename,
+    contentType: file.mimetype,
+    size: file.size,
+    data: file.buffer,
+  });
+}
+
 function canViewAlert(alert, userId, role, area) {
   return (
     role === "admin" ||
@@ -25,27 +44,12 @@ function canViewAlert(alert, userId, role, area) {
 
 export async function uploadImage(request, response) {
   const { file } = request;
-  if (!file) {
-    throw new HttpError(400, "Selecciona una imagen para subir.");
-  }
-  if (!verifyImageSignature(file)) {
-    throw new HttpError(415, "El archivo no contiene una imagen JPG, PNG o WebP válida.");
-  }
-
   const kind = request.query.kind;
   if (kind !== "report" && kind !== "evidence") {
     throw new HttpError(400, "Indica si la imagen es para un reporte o una evidencia.");
   }
 
-  const filename = `${randomUUID()}${extensions[file.mimetype]}`;
-  const upload = await Upload.create({
-    uploadedBy: request.user.id,
-    kind,
-    filename,
-    contentType: file.mimetype,
-    size: file.size,
-    data: file.buffer,
-  });
+  const upload = await createUploadDocument(request.user.id, kind, file);
   response.status(201).json({
     id: upload.id,
     url: `/api/uploads/${upload.id}`,
@@ -56,6 +60,17 @@ export async function getImage(request, response) {
   const upload = await Upload.findById(request.params.id);
   if (!upload) {
     throw new HttpError(404, "No encontramos esta imagen.");
+  }
+
+  if (
+    request.user.role === "member" &&
+    request.user.profilePhotoStatus !== "approved" &&
+    upload.kind !== "profile"
+  ) {
+    throw new HttpError(
+      403,
+      "Aprueba tu foto de perfil antes de consultar otras imágenes.",
+    );
   }
 
   let allowed = upload.uploadedBy.toString() === request.user.id || request.user.role === "admin";
@@ -95,8 +110,14 @@ export async function getImage(request, response) {
 
 // Elimina el documento y cualquier archivo heredado del almacenamiento local.
 export async function deleteUploadFile(uploadId) {
-  const upload = await Upload.findByIdAndDelete(uploadId);
-  if (upload) {
-    await unlink(path.join(uploadsDirectory, upload.filename)).catch(() => {});
+  const upload = await Upload.findById(uploadId);
+  if (!upload) return;
+
+  try {
+    await unlink(path.join(uploadsDirectory, upload.filename));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
   }
+
+  await Upload.deleteOne({ _id: uploadId });
 }

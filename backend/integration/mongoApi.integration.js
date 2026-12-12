@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
 import { Alert } from "../src/models/Alert.js";
 import { User } from "../src/models/User.js";
 import { Upload } from "../src/models/Upload.js";
+import { processExpiredProfilePhotoReviews } from "../src/services/profilePhotoReview.js";
 
 const mongoUri =
   process.env.MONGODB_TEST_URI || "mongodb://127.0.0.1:27017/fixly_test";
@@ -86,33 +87,73 @@ async function signIn(email, password = "Integration-password-123!") {
   return response.data.token;
 }
 
+function imageFormData(filename) {
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    ], { type: "image/png" }),
+    filename,
+  );
+  return form;
+}
+
 test("MongoDB-backed auth, permissions, alert workflow, and points", async () => {
   const health = await api("/api/health");
   assert.equal(health.status, 200);
   assert.deepEqual(health.data, { status: "ok", database: "connected" });
 
   const memberEmail = `member-${emailSuffix}@fixly.test`;
-  const registration = await api("/api/auth/register", {
+  const missingProfilePhoto = await api("/api/auth/register", {
     method: "POST",
     body: {
       name: "Integration Member",
       email: memberEmail,
       password: "Integration-password-123!",
-      role: "admin",
     },
+  });
+  assert.equal(missingProfilePhoto.status, 400);
+
+  const registrationBody = imageFormData("profile.png");
+  registrationBody.append("name", "Integration Member");
+  registrationBody.append("email", memberEmail);
+  registrationBody.append("password", "Integration-password-123!");
+  registrationBody.append("role", "admin");
+  const registration = await api("/api/auth/register", {
+    method: "POST",
+    body: registrationBody,
   });
   assert.equal(registration.status, 201);
   assert.equal(registration.data.user.role, "member");
+  assert.equal(registration.data.user.profilePhotoStatus, "pending");
   assert.equal("passwordHash" in registration.data.user, false);
 
   const memberId = registration.data.user.id;
   createdUserIds.push(memberId);
   const memberToken = registration.data.token;
+  const profilePhotoUrl = registration.data.user.profilePhotoUrl;
+  assert.equal(typeof profilePhotoUrl, "string");
+  const profilePhotoId = profilePhotoUrl.split("/").pop();
+  createdUploadIds.push(profilePhotoId);
+  const pendingAlerts = await api("/api/alerts", { token: memberToken });
+  assert.equal(pendingAlerts.status, 403);
+  const pendingReportUpload = await api("/api/uploads?kind=report", {
+    method: "POST",
+    token: memberToken,
+    body: imageFormData("blocked-report.png"),
+  });
+  assert.equal(pendingReportUpload.status, 403);
+  const ownPendingProfilePhoto = await api(profilePhotoUrl, { token: memberToken });
+  assert.equal(ownPendingProfilePhoto.status, 200);
+
   const initialPoints = await api(`/api/alerts/points/${memberId}`, {
     token: memberToken,
   });
-  assert.equal(initialPoints.status, 200);
-  assert.equal(initialPoints.data.points, 0);
+  assert.equal(initialPoints.status, 403);
 
   const expoPushToken = "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]";
   const unauthenticatedToken = await api("/api/push-tokens/register", {
@@ -154,6 +195,35 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   const otherAreaToken = await signIn(otherAreaManager.email);
   const adminToken = await signIn(admin.email);
 
+  const privateProfilePhoto = await api(profilePhotoUrl, { token: managerToken });
+  assert.equal(privateProfilePhoto.status, 403);
+  const managerReview = await api(
+    `/api/users/${memberId}/profile-photo-review`,
+    {
+      method: "POST",
+      token: managerToken,
+      body: { approved: true },
+    },
+  );
+  assert.equal(managerReview.status, 403);
+
+  const reviewedProfilePhoto = await api(
+    `/api/users/${memberId}/profile-photo-review`,
+    {
+      method: "POST",
+      token: adminToken,
+      body: { approved: true },
+    },
+  );
+  assert.equal(reviewedProfilePhoto.status, 200);
+  assert.equal(reviewedProfilePhoto.data.user.profilePhotoStatus, "approved");
+
+  const approvedInitialPoints = await api(`/api/alerts/points/${memberId}`, {
+    token: memberToken,
+  });
+  assert.equal(approvedInitialPoints.status, 200);
+  assert.equal(approvedInitialPoints.data.points, 0);
+
   const usersForAdmin = await api("/api/users", { token: adminToken });
   assert.equal(usersForAdmin.status, 200);
   const listedManager = usersForAdmin.data.users.find(
@@ -165,6 +235,11 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   );
   assert.equal("passwordHash" in listedManager, false);
   assert.equal("pushTokens" in listedManager, false);
+  const listedMember = usersForAdmin.data.users.find(
+    (user) => user.id === memberId,
+  );
+  assert.equal(listedMember.profilePhotoStatus, "approved");
+  assert.equal(listedMember.profilePhotoUrl, profilePhotoUrl);
 
   const usersForManager = await api("/api/users", { token: managerToken });
   assert.equal(usersForManager.status, 403);
@@ -178,21 +253,10 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
     ),
   );
 
-  const image = new FormData();
-  image.append(
-    "file",
-    new Blob([
-      Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=",
-        "base64",
-      ),
-    ], { type: "image/png" }),
-    "report.png",
-  );
   const uploadedPhoto = await api("/api/uploads?kind=report", {
     method: "POST",
     token: memberToken,
-    body: image,
+    body: imageFormData("report.png"),
   });
   assert.equal(uploadedPhoto.status, 201);
   createdUploadIds.push(uploadedPhoto.data.id);
@@ -432,4 +496,110 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
     token: memberToken,
   });
   assert.equal(afterWithdraw.status, 404);
+
+  const rejectedProfilePhoto = await api(
+    `/api/users/${memberId}/profile-photo-review`,
+    {
+      method: "POST",
+      token: adminToken,
+      body: { approved: false },
+    },
+  );
+  assert.equal(rejectedProfilePhoto.status, 200);
+  assert.equal(rejectedProfilePhoto.data.user.profilePhotoStatus, "rejected");
+  assert.ok(rejectedProfilePhoto.data.user.profilePhotoReviewDeadline > Date.now());
+  const rejectedAlerts = await api("/api/alerts", { token: memberToken });
+  assert.equal(rejectedAlerts.status, 403);
+  const blockedReportImage = await api(uploadedPhoto.data.url, { token: memberToken });
+  assert.equal(blockedReportImage.status, 403);
+
+  const replacementPhoto = await api("/api/users/me/profile-photo", {
+    method: "POST",
+    token: memberToken,
+    body: imageFormData("replacement.png"),
+  });
+  assert.equal(replacementPhoto.status, 200);
+  assert.equal(replacementPhoto.data.user.profilePhotoStatus, "pending");
+  assert.equal(await Upload.findById(profilePhotoId), null);
+  const replacementPhotoId = replacementPhoto.data.user.profilePhotoUrl
+    .split("/")
+    .pop();
+  createdUploadIds.push(replacementPhotoId);
+  const approvedReplacement = await api(
+    `/api/users/${memberId}/profile-photo-review`,
+    {
+      method: "POST",
+      token: adminToken,
+      body: { approved: true },
+    },
+  );
+  assert.equal(approvedReplacement.status, 200);
+  assert.equal(approvedReplacement.data.user.profilePhotoStatus, "approved");
+});
+
+test("expired rejected profile photos delete accounts and anonymize retained alerts", async () => {
+  const member = await User.create({
+    name: "Expired Integration Member",
+    email: `expired-${emailSuffix}@fixly.test`,
+    passwordHash: "Integration-password-123!",
+    role: "member",
+    profilePhotoStatus: "rejected",
+    profilePhotoReviewDeadline: new Date(Date.now() - 1000),
+  });
+  createdUserIds.push(member.id);
+
+  const profileUpload = await Upload.create({
+    uploadedBy: member.id,
+    kind: "profile",
+    filename: `${randomUUID()}.png`,
+    contentType: "image/png",
+    size: 1,
+    data: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+  });
+  const reportUpload = await Upload.create({
+    uploadedBy: member.id,
+    kind: "report",
+    filename: `${randomUUID()}.png`,
+    contentType: "image/png",
+    size: 1,
+    data: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+  });
+  createdUploadIds.push(profileUpload.id, reportUpload.id);
+  member.profilePhotoMediaId = profileUpload.id;
+  await member.save();
+
+  const alert = await Alert.create({
+    title: "Expired profile test",
+    description: "An alert retained after profile removal.",
+    reporterId: member.id,
+    area: "TI",
+    urgency: "low",
+    status: "new",
+    moderationStatus: "pending",
+    location: "Room 1",
+    building: "Building A",
+    photoMediaId: reportUpload.id,
+    history: [
+      {
+        type: "created",
+        at: new Date(),
+        actorId: member.id,
+        actorName: member.name,
+      },
+    ],
+  });
+  createdAlertIds.push(alert.id);
+
+  assert.equal(await processExpiredProfilePhotoReviews(), 1);
+  assert.equal(await User.findById(member.id), null);
+  assert.equal(await Upload.findById(profileUpload.id), null);
+  const retainedReport = await Upload.findById(reportUpload.id);
+  assert.ok(retainedReport);
+  assert.notEqual(retainedReport.uploadedBy.toString(), member.id);
+
+  const anonymizedAlert = await Alert.findById(alert.id);
+  assert.equal(anonymizedAlert.reporterAnonymized, true);
+  assert.notEqual(anonymizedAlert.reporterId.toString(), member.id);
+  assert.equal(anonymizedAlert.history[0].actorName, "Usuario eliminado");
+  assert.notEqual(anonymizedAlert.history[0].actorId.toString(), member.id);
 });

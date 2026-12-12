@@ -33,8 +33,9 @@ export type IssueAlert = {
   id: string;
   title: string;
   description: string;
-  reporterId: string;
+  reporterId: string | null;
   reporterName: string;
+  reporterAnonymized?: boolean;
   area: AlertArea;
   urgency: AlertUrgency;
   status: AlertStatus;

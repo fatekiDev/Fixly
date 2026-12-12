@@ -36,8 +36,13 @@ function populateAlert(query) {
 function serializeAlert(alert) {
   const result = alert.toObject();
   result.id = alert.id;
-  result.reporterId = alert.reporterId?._id?.toString() ?? alert.reporterId?.toString();
-  result.reporterName = alert.reporterId?.name ?? "";
+  result.reporterId =
+    alert.reporterId?._id?.toString() ??
+    alert.reporterId?.toString() ??
+    null;
+  result.reporterName =
+    alert.reporterId?.name ??
+    (alert.reporterAnonymized ? "Usuario eliminado" : "");
   result.managerId = alert.managerId?._id?.toString() ?? alert.managerId?.toString();
   result.managerName = alert.managerId?.name;
   const photoMediaId =

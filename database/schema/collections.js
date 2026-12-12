@@ -47,6 +47,13 @@ export const usersSchema = {
     },
     role: { enum: ROLES },
     area: { enum: AREAS, description: "Solo encargados: área que atienden" },
+    profilePhotoMediaId: {
+      bsonType: "objectId",
+      description: "Referencia a uploads._id de la foto de perfil privada",
+    },
+    profilePhotoStatus: { enum: ["pending", "approved", "rejected", "deleting"] },
+    profilePhotoReviewDeadline: { bsonType: "date" },
+    profilePhotoRejectionReason: { bsonType: "string", maxLength: 200 },
     pushTokens: {
       bsonType: "array",
       uniqueItems: true,
@@ -100,6 +107,7 @@ export const alertsSchema = {
     title: { bsonType: "string", minLength: 4, maxLength: 100 },
     description: { bsonType: "string", minLength: 10, maxLength: 2000 },
     reporterId: { bsonType: "objectId", description: "Referencia a users._id (quien reporta)" },
+    reporterAnonymized: { bsonType: "bool", description: "El usuario que reportó la alerta fue eliminado y anonimizado" },
     area: { enum: AREAS },
     urgency: { enum: URGENCIES },
     status: { enum: STATUSES },
@@ -140,7 +148,7 @@ export const uploadsSchema = {
   properties: {
     _id: { bsonType: "objectId" },
     uploadedBy: { bsonType: "objectId", description: "Referencia a users._id" },
-    kind: { enum: ["report", "evidence"] },
+    kind: { enum: ["report", "evidence", "profile"] },
     filename: {
       bsonType: "string",
       pattern: "^[0-9a-f-]{36}\\.(jpg|png|webp)$",

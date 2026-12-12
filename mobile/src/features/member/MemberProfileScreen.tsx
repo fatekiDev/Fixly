@@ -5,12 +5,17 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { AuthenticatedImage } from "@/components/AuthenticatedImage";
 import { ContentState } from "@/components/ContentState";
+import { InfoBanner } from "@/components/InfoBanner";
+import { PhotoPicker } from "@/components/PhotoPicker";
+import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { fontFamily, radii, spacing } from "@/constants/theme";
 import { useAlerts } from "@/features/alerts/AlertProvider";
-import { apiRequest } from "@/features/api/apiClient";
+import { usePhotoPicker } from "@/features/alerts/usePhotoPicker";
+import { API_URL, apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 const memberTabs: AppTab[] = [
@@ -22,12 +27,40 @@ const memberTabs: AppTab[] = [
 export function MemberProfileScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, isRestoring, signOut, updateProfilePhoto, refreshUser } = useAuth();
   const { alerts } = useAlerts();
+  const {
+    photoUri,
+    error: photoPickerError,
+    chooseFromLibrary,
+    takePhoto,
+    clearPhoto,
+  } = usePhotoPicker();
   const userId = user?.id;
+  const profilePhotoStatus = user?.profilePhotoStatus;
   const [points, setPoints] = useState<number | null>(null);
   const [isPointsLoading, setIsPointsLoading] = useState(true);
   const [pointsError, setPointsError] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [photoMessage, setPhotoMessage] = useState("");
+  const [isPhotoUpdating, setIsPhotoUpdating] = useState(false);
+
+  useEffect(() => {
+    if (isRestoring || !userId) return;
+    let active = true;
+    void refreshUser().catch((error: unknown) => {
+      if (active) {
+        setPhotoError(
+          error instanceof Error
+            ? error.message
+            : "No pudimos actualizar el estado de tu foto.",
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isRestoring, refreshUser, userId]);
 
   const fetchPoints = useCallback(
     () =>
@@ -40,6 +73,8 @@ export function MemberProfileScreen() {
   );
 
   useEffect(() => {
+    if (profilePhotoStatus !== "approved") return;
+
     let active = true;
     void fetchPoints()
       .then((response) => {
@@ -66,7 +101,7 @@ export function MemberProfileScreen() {
     return () => {
       active = false;
     };
-  }, [alerts, fetchPoints]);
+  }, [alerts, fetchPoints, profilePhotoStatus]);
 
   const retryPoints = async () => {
     setIsPointsLoading(true);
@@ -85,19 +120,35 @@ export function MemberProfileScreen() {
     }
   };
 
-  if (!user) {
-    return <Redirect href="/" />;
-  }
+  const handleUpdatePhoto = async () => {
+    if (!photoUri || isPhotoUpdating) return;
+    setPhotoError("");
+    setPhotoMessage("");
+    setIsPhotoUpdating(true);
+    const updateError = await updateProfilePhoto(photoUri);
+    setIsPhotoUpdating(false);
+    if (updateError) {
+      setPhotoError(updateError);
+      return;
+    }
+    clearPhoto();
+    setPhotoMessage(
+      "Tu foto se envió para revisión. El resto de Fixly se habilitará cuando administración la apruebe.",
+    );
+  };
 
-  const myAlerts = alerts.filter((alert) => alert.reporterId === user.id);
-  const approved = myAlerts.filter((alert) => alert.status === "approved");
-  const awaitingReview = myAlerts.filter((alert) => alert.status === "awaiting_review");
-  const initials = user.name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+  const handleRefreshProfile = async () => {
+    setPhotoError("");
+    try {
+      await refreshUser();
+    } catch (error) {
+      setPhotoError(
+        error instanceof Error
+          ? error.message
+          : "No pudimos actualizar el estado de tu foto.",
+      );
+    }
+  };
 
   const handleSignOut = async () => {
     try {
@@ -111,14 +162,112 @@ export function MemberProfileScreen() {
     }
   };
 
+  if (!user) {
+    return <Redirect href="/" />;
+  }
+
+  if (user.profilePhotoStatus !== "approved") {
+    const deadline = user.profilePhotoReviewDeadline
+      ? new Date(user.profilePhotoReviewDeadline).toLocaleDateString("es-CL")
+      : null;
+    const guidance =
+      user.profilePhotoStatus === "rejected"
+        ? `${user.profilePhotoRejectionReason ?? "Tu foto no se distingue con claridad."} Cámbiala antes del ${deadline ?? "plazo indicado"}; si vence, tu cuenta se eliminará y tus alertas se anonimizarán.`
+        : user.profilePhotoStatus === "deleting"
+          ? "El plazo para cambiar tu foto venció y la cuenta está en proceso de eliminación."
+          : "Tu foto está pendiente de revisión. Solo podrás usar el resto de Fixly cuando administración la apruebe.";
+
+    return (
+      <AppScreen>
+        <ScreenTitle title="Verificación de perfil" />
+        <InfoBanner
+          title={
+            user.profilePhotoStatus === "rejected"
+              ? "Debes cambiar tu foto"
+              : user.profilePhotoStatus === "deleting"
+                ? "Cuenta en eliminación"
+                : "Foto pendiente de aprobación"
+          }
+        >
+          {guidance}
+        </InfoBanner>
+        {user.profilePhotoUrl ? (
+          <AuthenticatedImage
+            uri={`${API_URL}${user.profilePhotoUrl}`}
+            style={styles.profilePhoto}
+          />
+        ) : null}
+        {user.profilePhotoStatus !== "deleting" ? (
+          <PhotoPicker
+            emptyLabel="Adjunta una foto clara donde tu rostro se distinga"
+            error={photoPickerError}
+            onChooseFromLibrary={chooseFromLibrary}
+            onRemove={clearPhoto}
+            onTakePhoto={takePhoto}
+            photoUri={photoUri}
+          />
+        ) : null}
+        {photoMessage ? (
+          <Text accessibilityRole="alert" style={styles.photoMessage}>
+            {photoMessage}
+          </Text>
+        ) : null}
+        {photoError ? (
+          <Text accessibilityRole="alert" style={styles.photoError}>
+            {photoError}
+          </Text>
+        ) : null}
+        {user.profilePhotoStatus !== "deleting" ? (
+          <PrimaryButton
+            disabled={!photoUri}
+            label="Enviar foto para revisión"
+            loading={isPhotoUpdating}
+            onPress={handleUpdatePhoto}
+          />
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void handleRefreshProfile()}
+          style={styles.refreshReviewButton}
+        >
+          <Text style={styles.refreshReviewText}>Actualizar estado de revisión</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={handleSignOut}
+          style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+        >
+          <Text style={styles.signOutText}>Cerrar sesión</Text>
+        </Pressable>
+      </AppScreen>
+    );
+  }
+
+  const myAlerts = alerts.filter((alert) => alert.reporterId === user.id);
+  const approved = myAlerts.filter((alert) => alert.status === "approved");
+  const awaitingReview = myAlerts.filter((alert) => alert.status === "awaiting_review");
+  const initials = user.name
+    .split(" ")
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
   return (
     <AppScreen footer={<AppTabs active="Perfil" tabs={memberTabs} />}>
       <ScreenTitle title="Perfil" />
       <ThemeSelector />
       <View style={styles.identity}>
-        <View style={styles.avatar}>
-          <Text style={styles.initials}>{initials}</Text>
-        </View>
+        {user.profilePhotoUrl ? (
+          <AuthenticatedImage
+            uri={`${API_URL}${user.profilePhotoUrl}`}
+            style={styles.avatar}
+          />
+        ) : (
+          <View style={styles.avatar}>
+            <Text style={styles.initials}>{initials}</Text>
+          </View>
+        )}
         <View style={styles.identityText}>
           <Text style={styles.name}>{user.name}</Text>
           <Text style={styles.email}>{user.email}</Text>
@@ -209,6 +358,34 @@ function createStyles(colors: ThemeColors) {
     justifyContent: "center",
     borderRadius: 28,
     backgroundColor: colors.infoBackground,
+  },
+  profilePhoto: {
+    width: 160,
+    height: 160,
+    alignSelf: "center",
+    borderRadius: 80,
+  },
+  photoMessage: {
+    color: colors.successText,
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  photoError: {
+    color: colors.dangerText,
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  refreshReviewButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  refreshReviewText: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 15,
   },
   initials: {
     color: colors.primaryDark,

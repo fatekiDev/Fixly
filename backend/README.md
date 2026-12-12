@@ -1,6 +1,6 @@
 # Fixly API
 
-API REST de Node.js, Express y MongoDB para las cuentas y alertas de Fixly. La app móvil consume esta API y las fotos adjuntas se guardan en disco local durante el desarrollo.
+API REST de Node.js, Express y MongoDB para las cuentas y alertas de Fixly. La app móvil consume esta API y las imágenes se guardan como bytes en MongoDB.
 
 ## Requisitos
 
@@ -89,13 +89,15 @@ Todas las respuestas de error usan `{ "error": "..." }`. Las rutas protegidas re
 |---|---|---|
 | GET | `/api/health/live` | Público |
 | GET | `/api/health` | Público; estado de MongoDB |
-| GET | `/api/users` | Admin; lista usuarios con rol y área |
+| GET | `/api/users` | Admin; lista usuarios, rol, área y estado de revisión de foto |
 | GET | `/api/users/managers` | Encargado o admin; lista encargados y áreas |
+| POST | `/api/users/me/profile-photo` | Miembro; reemplaza la foto pendiente o rechazada con multipart `file` |
+| POST | `/api/users/:id/profile-photo-review` | Admin; `{ "approved": true|false }` |
 | POST | `/api/push-tokens/register` | Autenticado; registra el token Expo del dispositivo |
 | POST | `/api/push-tokens/unregister` | Autenticado; elimina el token del dispositivo al cerrar sesión |
 | POST | `/api/uploads?kind=report\|evidence` | Miembro o encargado; multipart `file` |
-| GET | `/api/uploads/:id` | Propietario, encargado autorizado o admin |
-| POST | `/api/auth/register` | Público; crea miembro |
+| GET | `/api/uploads/:id` | Propietario, encargado autorizado o admin; foto de perfil solo para su dueño o admin |
+| POST | `/api/auth/register` | Público; crea miembro y requiere foto de perfil multipart `file` |
 | POST | `/api/auth/login` | Público |
 | GET | `/api/auth/me` | Autenticado |
 | GET | `/api/alerts` | Autenticado; filtra por rol |
@@ -113,7 +115,7 @@ Todas las respuestas de error usan `{ "error": "..." }`. Las rutas protegidas re
 | POST | `/api/alerts/:id/review` | Admin; `{ "approved": true|false }` |
 | GET | `/api/alerts/points/:userId` | Dueño o admin |
 
-Las imágenes JPG, PNG y WebP se suben como multipart a `POST /api/uploads?kind=report|evidence` con el campo `file`. El máximo es 5 MB; el servidor valida tipo MIME y firma del archivo, genera un nombre aleatorio, y protege la descarga con autenticación y permisos de alerta. El registro de la alerta recibe el `photoId` retornado por la subida; resolver una alerta requiere el `evidenceId`. Los archivos se guardan en `backend/uploads/`, que está excluido de Git; en producción debe montarse un volumen persistente o reemplazarse por almacenamiento de objetos. Los puntos se calculan a partir de alertas aprobadas: una cuenta nueva comienza con 0 y gana 10 por cada cierre aprobado.
+Las imágenes JPG, PNG y WebP se suben como multipart con el campo `file`, con un máximo de 5 MB. El servidor valida tipo MIME y firma del archivo y almacena los bytes en MongoDB. El registro requiere una foto clara de rostro; administración la aprueba o rechaza desde la app. Mientras esté pendiente o rechazada, el miembro solo puede acceder a su perfil y reemplazar la foto. Un rechazo concede 7 días para corregirla. Al vencer el plazo, la API elimina la cuenta y la foto de perfil, anonimiza el autor e historial de sus alertas y conserva los reportes y sus imágenes asociadas. Los puntos se calculan a partir de alertas aprobadas: una cuenta nueva comienza con 0 y gana 10 por cada cierre aprobado.
 
 La app registra los tokens Expo en la cuenta autenticada y los elimina al cerrar sesión. La API envía avisos mediante Expo Push Service y descarta tokens que Expo reporta como no registrados. Los errores de entrega quedan en el log de la API; no interrumpen la creación o actualización de una alerta.
 

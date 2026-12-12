@@ -21,6 +21,7 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 3. El encargado acepta el caso, lo resuelve y sube evidencia.
 4. El **administrador** modera las publicaciones falsas y aprueba el cierre del caso.
 5. El miembro que reportó **gana puntos** y el caso queda en la **bitácora** del encargado.
+6. Al registrarse, cada miembro adjunta una foto clara de su rostro. Administración la revisa manualmente; hasta aprobarla, la cuenta solo permite corregir la foto. Si se rechaza, hay 7 días para reemplazarla; vencido el plazo, se elimina la cuenta y sus alertas quedan anonimizadas.
 
 ## Roles
 
@@ -28,7 +29,7 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 |---|---|
 | Miembro | Publica alertas, sigue su estado y acumula puntos |
 | Encargado | Recibe alertas de su área, acepta y resuelve casos, y mantiene su bitácora |
-| Administrador | Declina publicaciones falsas, verifica cierres y aprueba la entrega de puntos |
+| Administrador | Revisa fotos de perfil, declina publicaciones falsas, verifica cierres y aprueba la entrega de puntos |
 
 ## Apariencia
 
@@ -90,7 +91,7 @@ Estilo: minimalista tipo iOS, con acentos futuristas en azul y cian.
 | Backend (API REST) | Node.js + Express + Mongoose |
 | Base de datos | MongoDB local (Docker) / MongoDB Atlas |
 | Visualización durante el desarrollo | Expo Go |
-| Fotos de alertas | Subida multipart autenticada (JPG, PNG, WebP) |
+| Fotos de perfil, alertas y evidencias | Subida multipart autenticada (JPG, PNG, WebP), bytes guardados en MongoDB |
 | Notificaciones | Expo Push Service |
 
 ## Estado del proyecto

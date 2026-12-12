@@ -15,8 +15,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthField } from "@/components/AuthField";
 import { BrandHeader } from "@/components/BrandHeader";
 import { PasswordField } from "@/components/PasswordField";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { fontFamily, radii, spacing } from "@/constants/theme";
+import { usePhotoPicker } from "@/features/alerts/usePhotoPicker";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 export function SignUpScreen() {
@@ -24,10 +26,17 @@ export function SignUpScreen() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { signUp } = useAuth();
+  const {
+    photoUri,
+    error: photoError,
+    chooseFromLibrary,
+    takePhoto,
+  } = usePhotoPicker();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [photoConsent, setPhotoConsent] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -54,9 +63,17 @@ export function SignUpScreen() {
       setError("Las contraseñas no coinciden.");
       return;
     }
+    if (!photoUri) {
+      setError("Adjunta una foto clara donde se distinga tu rostro.");
+      return;
+    }
+    if (!photoConsent) {
+      setError("Confirma que entiendes cómo se revisará tu foto de perfil.");
+      return;
+    }
 
     setIsSubmitting(true);
-    const signUpError = await signUp(name, email, password);
+    const signUpError = await signUp(name, email, password, photoUri);
     setIsSubmitting(false);
     if (signUpError) {
       setError(signUpError);
@@ -122,6 +139,37 @@ export function SignUpScreen() {
               placeholder="Repite tu contraseña"
               value={confirmation}
             />
+
+            <View style={styles.photoNotice}>
+              <Text style={styles.photoNoticeTitle}>Foto de perfil obligatoria</Text>
+              <Text style={styles.photoNoticeText}>
+                Usa una foto clara, bien iluminada y sin elementos que tapen tu rostro.
+                Solo tú y administración podrán verla. Debes esperar la aprobación para
+                usar Fixly. Si la rechazan, tendrás 7 días para cambiarla; después se
+                eliminará tu cuenta y tus alertas quedarán anonimizadas.
+              </Text>
+            </View>
+            <PhotoPicker
+              emptyLabel="Adjunta una foto clara donde tu rostro se distinga"
+              error={photoError}
+              onChooseFromLibrary={chooseFromLibrary}
+              onTakePhoto={takePhoto}
+              photoUri={photoUri}
+            />
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: photoConsent }}
+              onPress={() => setPhotoConsent((current) => !current)}
+              style={styles.photoConsent}
+            >
+              <View style={[styles.checkbox, photoConsent && styles.checkboxChecked]}>
+                {photoConsent ? <Text style={styles.checkboxMark}>✓</Text> : null}
+              </View>
+              <Text style={styles.photoConsentText}>
+                Confirmo que la foto muestra mi rostro y autorizo su revisión manual
+                por administración. Fixly no usa reconocimiento facial automático.
+              </Text>
+            </Pressable>
 
             <Text style={styles.terms}>
               Al crear tu cuenta, aceptas los{" "}
@@ -209,6 +257,57 @@ function createStyles(colors: ThemeColors) {
   termsLink: {
     color: colors.primaryDark,
     fontFamily: fontFamily.medium,
+  },
+  photoNotice: {
+    gap: spacing.xs,
+    borderRadius: radii.field,
+    backgroundColor: colors.infoBackground,
+    padding: spacing.md,
+  },
+  photoNoticeTitle: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 16,
+  },
+  photoNoticeText: {
+    color: colors.text,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  photoConsent: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    minHeight: 48,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 6,
+    backgroundColor: colors.surface,
+    marginTop: 2,
+  },
+  checkboxChecked: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  checkboxMark: {
+    color: colors.primaryText,
+    fontFamily: fontFamily.bold,
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  photoConsentText: {
+    flex: 1,
+    color: colors.text,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 21,
   },
   error: {
     color: colors.dangerText,

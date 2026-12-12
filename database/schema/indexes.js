@@ -13,6 +13,11 @@ export const INDEXES = {
       options: { name: "role_1_area_1_name_1" },
       why: "E2 Derivar alerta y Admin Usuarios: buscar encargados por área y listar usuarios ordenados",
     },
+    {
+      key: { profilePhotoStatus: 1, profilePhotoReviewDeadline: 1 },
+      options: { name: "profilePhotoStatus_1_profilePhotoReviewDeadline_1" },
+      why: "Admin Usuarios y expiración: revisar fotos pendientes y localizar cuentas con plazo vencido",
+    },
   ],
   alerts: [
     {

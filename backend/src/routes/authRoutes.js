@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { currentUser, login, register } from "../controllers/authController.js";
 import { authenticate } from "../middleware/authenticate.js";
+import { imageUpload } from "../middleware/imageUpload.js";
 
 const router = Router();
 const authLimiter = rateLimit({
@@ -12,7 +13,7 @@ const authLimiter = rateLimit({
   message: { error: "Demasiados intentos. Espera unos minutos e inténtalo otra vez." },
 });
 
-router.post("/register", authLimiter, register);
+router.post("/register", authLimiter, imageUpload.single("file"), register);
 router.post("/login", authLimiter, login);
 router.get("/me", authenticate, currentUser);
 

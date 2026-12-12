@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import { fetch as expoFetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
+import type { AuthUser } from "@/types/users";
 
 const TOKEN_KEY = "fixly.auth.token";
 const API_PORT = 3000;
@@ -102,12 +103,7 @@ export async function apiRequest<T>(
   return (await response.json()) as T;
 }
 
-export async function uploadImage(uri: string, kind: "report" | "evidence") {
-  const token = await getStoredToken();
-  if (!token) {
-    throw new Error("Inicia sesión antes de subir una imagen.");
-  }
-
+async function createImageFormData(uri: string) {
   const formData = new FormData();
   if (Platform.OS === "web") {
     const fileResponse = await globalThis.fetch(uri);
@@ -119,10 +115,16 @@ export async function uploadImage(uri: string, kind: "report" | "evidence") {
   } else {
     formData.append("file", new File(uri));
   }
+  return formData;
+}
 
+async function submitImageForm<T>(
+  url: string,
+  formData: FormData,
+  token: string | null,
+) {
   let response: Response;
   try {
-    const url = `${API_URL}/api/uploads?kind=${kind}`;
     response =
       Platform.OS === "web"
         ? await globalThis.fetch(url, {
@@ -142,6 +144,48 @@ export async function uploadImage(uri: string, kind: "report" | "evidence") {
   if (!response.ok) {
     throw await responseError(response);
   }
-  const result = (await response.json()) as { id: string; url: string };
-  return result;
+  return (await response.json()) as T;
+}
+
+export async function registerWithProfilePhoto(
+  name: string,
+  email: string,
+  password: string,
+  photoUri: string,
+) {
+  const formData = await createImageFormData(photoUri);
+  formData.append("name", name);
+  formData.append("email", email);
+  formData.append("password", password);
+  return submitImageForm<{ token: string; user: AuthUser }>(
+    `${API_URL}/api/auth/register`,
+    formData,
+    null,
+  );
+}
+
+export async function replaceProfilePhoto(photoUri: string) {
+  const token = await getStoredToken();
+  if (!token) {
+    throw new Error("Inicia sesión antes de cambiar tu foto de perfil.");
+  }
+  const formData = await createImageFormData(photoUri);
+  return submitImageForm<{ user: AuthUser }>(
+    `${API_URL}/api/users/me/profile-photo`,
+    formData,
+    token,
+  );
+}
+
+export async function uploadImage(uri: string, kind: "report" | "evidence") {
+  const token = await getStoredToken();
+  if (!token) {
+    throw new Error("Inicia sesión antes de subir una imagen.");
+  }
+  const formData = await createImageFormData(uri);
+  return submitImageForm<{ id: string; url: string }>(
+    `${API_URL}/api/uploads?kind=${kind}`,
+    formData,
+    token,
+  );
 }

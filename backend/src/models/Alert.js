@@ -34,6 +34,7 @@ const alertSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    reporterAnonymized: { type: Boolean, default: false },
     area: {
       type: String,
       enum: AREAS,

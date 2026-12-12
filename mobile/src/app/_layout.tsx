@@ -5,12 +5,13 @@ import {
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { AlertProvider } from "@/features/alerts/AlertProvider";
-import { AuthProvider } from "@/features/auth/AuthProvider";
 import { PushNotificationObserver } from "@/components/PushNotificationObserver";
+import { AlertProvider } from "@/features/alerts/AlertProvider";
+import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { ThemeProvider, useTheme } from "@/features/theme/ThemeProvider";
 
 export default function RootLayout() {
@@ -57,6 +58,7 @@ function AppShell({
 
   return (
     <>
+      <ProfilePhotoGate />
       <PushNotificationObserver />
       <Stack
         screenOptions={{
@@ -67,6 +69,26 @@ function AppShell({
       />
     </>
   );
+}
+
+function ProfilePhotoGate() {
+  const { user, isRestoring } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+  const profilePhotoStatus = user?.profilePhotoStatus;
+
+  useEffect(() => {
+    if (
+      !isRestoring &&
+      user?.role === "member" &&
+      profilePhotoStatus !== "approved" &&
+      pathname !== "/member/profile"
+    ) {
+      router.replace("/member/profile");
+    }
+  }, [isRestoring, pathname, profilePhotoStatus, router, user?.role]);
+
+  return null;
 }
 
 const styles = StyleSheet.create({

@@ -26,6 +26,16 @@ const userSchema = new mongoose.Schema(
         return this.role === "manager";
       },
     },
+    profilePhotoMediaId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Upload",
+    },
+    profilePhotoStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected", "deleting"],
+    },
+    profilePhotoReviewDeadline: { type: Date },
+    profilePhotoRejectionReason: { type: String, maxlength: 200 },
     pushTokens: { type: [String], default: [], select: false },
   },
   { timestamps: true },
@@ -33,6 +43,7 @@ const userSchema = new mongoose.Schema(
 
 // E2 Derivar alerta y Admin Usuarios: encargados por área y listado ordenado.
 userSchema.index({ role: 1, area: 1, name: 1 });
+userSchema.index({ profilePhotoStatus: 1, profilePhotoReviewDeadline: 1 });
 
 userSchema.pre("save", async function hashPassword() {
   if (this.isModified("passwordHash")) {
@@ -43,6 +54,13 @@ userSchema.pre("save", async function hashPassword() {
 userSchema.set("toJSON", {
   transform(_document, result) {
     result.id = result._id.toString();
+    if (result.profilePhotoMediaId) {
+      result.profilePhotoUrl = `/api/uploads/${result.profilePhotoMediaId}`;
+    }
+    if (result.profilePhotoReviewDeadline instanceof Date) {
+      result.profilePhotoReviewDeadline = result.profilePhotoReviewDeadline.getTime();
+    }
+    delete result.profilePhotoMediaId;
     delete result._id;
     delete result.__v;
     delete result.passwordHash;

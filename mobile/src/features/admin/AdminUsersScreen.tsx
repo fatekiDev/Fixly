@@ -10,12 +10,13 @@ import {
 } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { AuthenticatedImage } from "@/components/AuthenticatedImage";
 import { ContentState } from "@/components/ContentState";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { fontFamily, radii, spacing } from "@/constants/theme";
 import type { AuthUser } from "@/types/users";
 import { ROLE_LABELS } from "@/types/users";
-import { apiRequest } from "@/features/api/apiClient";
+import { API_URL, apiRequest } from "@/features/api/apiClient";
 import { useAuth } from "@/features/auth/AuthProvider";
 
 const adminTabs: AppTab[] = [
@@ -29,6 +30,7 @@ export function AdminUsersScreen() {
   const { user } = useAuth();
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviewingUserId, setReviewingUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const refreshUsers = useCallback(async () => {
@@ -48,6 +50,30 @@ export function AdminUsersScreen() {
       setIsLoading(false);
     }
   }, [user]);
+
+  const reviewPhoto = async (account: AuthUser, approved: boolean) => {
+    setReviewingUserId(account.id);
+    setError("");
+    try {
+      const response = await apiRequest<{ user: AuthUser }>(
+        `/api/users/${encodeURIComponent(account.id)}/profile-photo-review`,
+        { method: "POST", body: { approved } },
+      );
+      setUsers((currentUsers) =>
+        currentUsers.map((current) =>
+          current.id === account.id ? response.user : current,
+        ),
+      );
+    } catch (reviewError) {
+      setError(
+        reviewError instanceof Error
+          ? reviewError.message
+          : "No pudimos revisar la foto de perfil.",
+      );
+    } finally {
+      setReviewingUserId(null);
+    }
+  };
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -105,9 +131,16 @@ export function AdminUsersScreen() {
         }
         renderItem={({ item: account }) => (
           <View style={styles.card}>
-            <View style={styles.avatar}>
-              <Text style={styles.initials}>{initials(account.name)}</Text>
-            </View>
+            {account.profilePhotoUrl ? (
+              <AuthenticatedImage
+                uri={`${API_URL}${account.profilePhotoUrl}`}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.initials}>{initials(account.name)}</Text>
+              </View>
+            )}
             <View style={styles.details}>
               <Text style={styles.name}>{account.name}</Text>
               <Text style={styles.email}>{account.email}</Text>
@@ -117,6 +150,44 @@ export function AdminUsersScreen() {
                   ? ` · ${account.area}`
                   : ""}
               </Text>
+              {account.role === "member" ? (
+                <View style={styles.photoReview}>
+                  <Text style={styles.photoStatus}>
+                    {photoStatusLabel(account.profilePhotoStatus)}
+                    {account.profilePhotoStatus === "rejected" &&
+                    account.profilePhotoReviewDeadline
+                      ? ` · Hasta ${new Date(
+                          account.profilePhotoReviewDeadline,
+                        ).toLocaleDateString("es-CL")}`
+                      : ""}
+                  </Text>
+                  {account.profilePhotoRejectionReason ? (
+                    <Text style={styles.photoReason}>
+                      {account.profilePhotoRejectionReason}
+                    </Text>
+                  ) : null}
+                  {account.profilePhotoStatus === "pending" ? (
+                    <View style={styles.reviewButtons}>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={reviewingUserId === account.id}
+                        onPress={() => void reviewPhoto(account, true)}
+                        style={styles.approveButton}
+                      >
+                        <Text style={styles.approveText}>Aprobar foto</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={reviewingUserId === account.id}
+                        onPress={() => void reviewPhoto(account, false)}
+                        style={styles.rejectButton}
+                      >
+                        <Text style={styles.rejectText}>Rechazar · 7 días</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           </View>
         )}
@@ -135,6 +206,21 @@ function initials(name: string) {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+}
+
+function photoStatusLabel(status: AuthUser["profilePhotoStatus"]) {
+  switch (status) {
+    case "pending":
+      return "Foto pendiente de revisión";
+    case "approved":
+      return "Foto aprobada";
+    case "rejected":
+      return "Foto rechazada";
+    case "deleting":
+      return "Cuenta en proceso de eliminación";
+    default:
+      return "Sin foto de perfil";
+  }
 }
 
 function createStyles(colors: ThemeColors) {
@@ -182,8 +268,8 @@ function createStyles(colors: ThemeColors) {
     padding: spacing.md,
   },
   avatar: {
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 24,
@@ -211,6 +297,50 @@ function createStyles(colors: ThemeColors) {
     color: colors.primaryDark,
     fontFamily: fontFamily.medium,
     fontSize: 13,
+  },
+  photoReview: {
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  photoStatus: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+  },
+  photoReason: {
+    color: colors.dangerText,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  reviewButtons: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  approveButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderRadius: radii.field,
+    backgroundColor: colors.successBackground,
+    paddingHorizontal: spacing.md,
+  },
+  approveText: {
+    color: colors.successText,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
+  },
+  rejectButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderRadius: radii.field,
+    backgroundColor: colors.dangerBackground,
+    paddingHorizontal: spacing.md,
+  },
+  rejectText: {
+    color: colors.dangerText,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 14,
   },
 });
 }

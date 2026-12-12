@@ -9,14 +9,27 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { AuthUser } from "@/types/users";
-import { apiRequest, getStoredToken, setStoredToken } from "@/features/api/apiClient";
+import {
+  apiRequest,
+  getStoredToken,
+  registerWithProfilePhoto,
+  replaceProfilePhoto,
+  setStoredToken,
+} from "@/features/api/apiClient";
 import { getExpoPushToken } from "@/features/notifications/pushNotifications";
 
 type AuthContextValue = {
   user: AuthUser | null;
   isRestoring: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (name: string, email: string, password: string) => Promise<string | null>;
+  signUp: (
+    name: string,
+    email: string,
+    password: string,
+    photoUri: string,
+  ) => Promise<string | null>;
+  updateProfilePhoto: (photoUri: string) => Promise<string | null>;
+  refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -99,16 +112,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const signUp = useCallback(
-    async (name: string, email: string, password: string) => {
+    async (
+      name: string,
+      email: string,
+      password: string,
+      photoUri: string,
+    ) => {
       const normalizedEmail = email.trim().toLowerCase();
       try {
-        const result = await apiRequest<{ token: string; user: AuthUser }>(
-          "/api/auth/register",
-          {
-            method: "POST",
-            token: null,
-            body: { name: name.trim(), email: normalizedEmail, password },
-          },
+        const result = await registerWithProfilePhoto(
+          name.trim(),
+          normalizedEmail,
+          password,
+          photoUri,
         );
         await setStoredToken(result.token);
         setUser(result.user);
@@ -122,21 +138,54 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [],
   );
 
+  const updateProfilePhoto = useCallback(async (photoUri: string) => {
+    try {
+      const result = await replaceProfilePhoto(photoUri);
+      setUser(result.user);
+      return null;
+    } catch (error) {
+      return error instanceof Error
+        ? error.message
+        : "No pudimos actualizar tu foto de perfil.";
+    }
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const result = await apiRequest<{ user: AuthUser }>("/api/auth/me");
+    setUser(result.user);
+  }, []);
+
   const signOut = useCallback(async () => {
     if (pushToken.current) {
-      await apiRequest("/api/push-tokens/unregister", {
-        method: "POST",
-        body: { token: pushToken.current },
-      });
+      const currentPushToken = pushToken.current;
       pushToken.current = null;
+      try {
+        await apiRequest("/api/push-tokens/unregister", {
+          method: "POST",
+          body: { token: currentPushToken },
+        });
+      } catch (error) {
+        console.error("No se pudo quitar el token push al cerrar sesión.", error);
+      }
     }
-    await setStoredToken(null);
-    setUser(null);
+    try {
+      await setStoredToken(null);
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(
-    () => ({ user, isRestoring, signIn, signUp, signOut }),
-    [user, isRestoring, signIn, signUp, signOut],
+    () => ({
+      user,
+      isRestoring,
+      signIn,
+      signUp,
+      updateProfilePhoto,
+      refreshUser,
+      signOut,
+    }),
+    [user, isRestoring, signIn, signUp, updateProfilePhoto, refreshUser, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

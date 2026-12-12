@@ -8,7 +8,7 @@ const uploadSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    kind: { type: String, enum: ["report", "evidence"], required: true },
+    kind: { type: String, enum: ["report", "evidence", "profile"], required: true },
     filename: { type: String, required: true, unique: true },
     contentType: {
       type: String,
