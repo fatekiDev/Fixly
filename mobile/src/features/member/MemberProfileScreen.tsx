@@ -167,6 +167,8 @@ export function MemberProfileScreen() {
   }
 
   if (user.profilePhotoStatus !== "approved") {
+    const canReplacePhoto =
+      user.profilePhotoStatus === "rejected" || !user.profilePhotoUrl;
     const deadline = user.profilePhotoReviewDeadline
       ? new Date(user.profilePhotoReviewDeadline).toLocaleDateString("es-CL")
       : null;
@@ -175,7 +177,9 @@ export function MemberProfileScreen() {
         ? `${user.profilePhotoRejectionReason ?? "Tu foto no se distingue con claridad."} Cámbiala antes del ${deadline ?? "plazo indicado"}; si vence, tu cuenta se eliminará y tus alertas se anonimizarán.`
         : user.profilePhotoStatus === "deleting"
           ? "El plazo para cambiar tu foto venció y la cuenta está en proceso de eliminación."
-          : "Tu foto está pendiente de revisión. Solo podrás usar el resto de Fixly cuando administración la apruebe.";
+          : user.profilePhotoUrl
+            ? "Ya recibimos esta foto y está pendiente de revisión. No necesitas tomar otra ni enviarla nuevamente."
+            : "Adjunta una foto clara para que administración pueda revisar tu perfil.";
 
     return (
       <AppScreen>
@@ -197,7 +201,7 @@ export function MemberProfileScreen() {
             style={styles.profilePhoto}
           />
         ) : null}
-        {user.profilePhotoStatus !== "deleting" ? (
+        {user.profilePhotoStatus !== "deleting" && canReplacePhoto ? (
           <PhotoPicker
             emptyLabel="Adjunta una foto clara donde tu rostro se distinga"
             error={photoPickerError}
@@ -217,7 +221,7 @@ export function MemberProfileScreen() {
             {photoError}
           </Text>
         ) : null}
-        {user.profilePhotoStatus !== "deleting" ? (
+        {user.profilePhotoStatus !== "deleting" && canReplacePhoto ? (
           <PrimaryButton
             disabled={!photoUri}
             label="Enviar foto para revisión"
