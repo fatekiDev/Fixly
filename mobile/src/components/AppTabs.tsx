@@ -1,6 +1,7 @@
 import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fontFamily, spacing } from "@/constants/theme";
 
@@ -38,43 +39,81 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
   const router = useRouter();
   const hasCreateTab = tabs.some((tab) => tab.label === "Nueva");
 
+  const handleTabPress = (href: Href) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.replace(href);
+  };
+
   return (
     <View style={[styles.container, hasCreateTab && styles.memberContainer]}>
-      {hasCreateTab ? <View pointerEvents="none" style={styles.centerRise} /> : null}
       {tabs.map((tab) => {
         const selected = tab.label === active;
         const isCreateTab = tab.label === "Nueva";
-        const symbol = tabSymbols[tab.label];
+        if (isCreateTab) {
+          return (
+            <View
+              key={tab.href.toString()}
+              style={[styles.tab, styles.memberTab, styles.createSlot]}
+            >
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityLabel="Crear nueva alerta"
+                accessibilityState={{ selected }}
+                onPress={() => handleTabPress(tab.href)}
+                style={({ pressed }) => [
+                  styles.createButton,
+                  pressed && styles.createButtonPressed,
+                ]}
+              >
+                <View style={styles.createButtonCore}>
+                  <SymbolView
+                    name={tabSymbols.Nueva}
+                    size={28}
+                    tintColor={colors.primaryText}
+                  />
+                </View>
+              </Pressable>
+              <Text style={styles.createLabel}>Nueva</Text>
+            </View>
+          );
+        }
 
+        const symbol = tabSymbols[tab.label];
         return (
           <Pressable
             accessibilityRole="tab"
-            accessibilityLabel={isCreateTab ? "Crear nueva alerta" : tab.label}
+            accessibilityLabel={tab.label}
             accessibilityState={{ selected }}
             key={tab.href.toString()}
-            onPress={() => router.replace(tab.href)}
+            onPress={() => handleTabPress(tab.href)}
             style={[
               styles.tab,
               hasCreateTab && styles.memberTab,
-              isCreateTab && styles.createTab,
             ]}
           >
-            {isCreateTab ? (
-              <View style={styles.createButton}>
-                <SymbolView name={symbol} size={28} tintColor={colors.primaryText} />
-              </View>
-            ) : (
-              <>
+            {hasCreateTab ? (
+              <View
+                style={[
+                  styles.iconBadge,
+                  selected && styles.iconBadgeSelected,
+                ]}
+              >
                 <SymbolView
                   name={symbol}
-                  size={22}
+                  size={20}
                   tintColor={selected ? colors.primary : colors.textSecondary}
                 />
-                <Text style={[styles.label, selected && styles.labelSelected]}>
-                  {tab.label}
-                </Text>
-              </>
+              </View>
+            ) : (
+              <SymbolView
+                name={symbol}
+                size={22}
+                tintColor={selected ? colors.primary : colors.textSecondary}
+              />
             )}
+            <Text style={[styles.label, selected && styles.labelSelected]}>
+              {tab.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -94,28 +133,24 @@ function createStyles(colors: ThemeColors) {
     paddingBottom: spacing.xs,
   },
   memberContainer: {
-    minHeight: 76,
+    position: "relative",
+    overflow: "visible",
+    minHeight: 82,
     marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
     borderTopWidth: 0,
-    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 30,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.sm,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 7,
-  },
-  centerRise: {
-    position: "absolute",
-    top: -28,
-    left: "50%",
-    width: 80,
-    height: 80,
-    marginLeft: -40,
-    borderRadius: 40,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 6,
+    paddingTop: 5,
+    paddingBottom: 5,
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 9,
   },
   tab: {
     flex: 1,
@@ -126,31 +161,65 @@ function createStyles(colors: ThemeColors) {
     paddingVertical: spacing.xs,
   },
   memberTab: {
-    minHeight: 60,
+    minHeight: 64,
     justifyContent: "center",
   },
-  createTab: {
-    position: "relative",
+  iconBadge: {
+    width: 34,
+    height: 34,
     alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderRadius: 17,
+  },
+  iconBadgeSelected: {
+    borderColor: colors.border,
+    backgroundColor: colors.infoBackground,
+  },
+  createSlot: {
+    position: "relative",
+    justifyContent: "flex-end",
+    paddingBottom: 1,
+  },
+  createLabel: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    letterSpacing: 0.15,
   },
   createButton: {
     position: "absolute",
-    top: -16,
+    top: -28,
     left: "50%",
-    marginLeft: -32,
-    width: 64,
-    height: 64,
+    transform: [{ translateX: -35 }],
+    width: 70,
+    height: 70,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
+    borderWidth: 2,
     borderColor: colors.surface,
-    borderRadius: 32,
+    borderRadius: 35,
+    backgroundColor: colors.accent,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.34,
+    shadowRadius: 10,
+    elevation: 10,
+    zIndex: 1,
+  },
+  createButtonCore: {
+    width: 54,
+    height: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.primaryDark,
+    borderRadius: 27,
     backgroundColor: colors.primary,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 6,
+  },
+  createButtonPressed: {
+    opacity: 0.82,
   },
   label: {
     color: colors.textSecondary,
