@@ -1,4 +1,8 @@
-import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
+import {
+  useTheme,
+  useThemedStyles,
+  type ThemeColors,
+} from "@/features/theme/ThemeProvider";
 import {
   Image,
   Pressable,
@@ -6,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { SymbolView } from "expo-symbols";
 import { fontFamily, radii, spacing } from "@/constants/theme";
 
 type PhotoPickerProps = {
@@ -25,6 +30,7 @@ export function PhotoPicker({
   onRemove,
   emptyLabel = "Adjunta una foto del problema",
 }: PhotoPickerProps) {
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
@@ -56,9 +62,18 @@ export function PhotoPicker({
       {photoUri && onRemove ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Quitar foto seleccionada"
           onPress={onRemove}
-          style={styles.removeButton}
+          style={({ pressed }) => [
+            styles.removeButton,
+            pressed && styles.removePressed,
+          ]}
         >
+          <SymbolView
+            name={{ ios: "trash", android: "delete", web: "delete" }}
+            size={18}
+            tintColor={colors.dangerText}
+          />
           <Text style={styles.remove}>Quitar foto</Text>
         </Pressable>
       ) : null}
@@ -115,16 +130,22 @@ function createStyles(colors: ThemeColors) {
     textAlign: "center",
   },
   removeButton: {
+    flexDirection: "row",
+    alignItems: "center",
     alignSelf: "flex-end",
+    gap: spacing.xs,
     minHeight: 48,
     justifyContent: "center",
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
+  removePressed: {
+    opacity: 0.65,
+  },
   remove: {
     color: colors.dangerText,
-    fontFamily: fontFamily.medium,
-    fontSize: 13,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 15,
   },
   error: {
     color: colors.dangerText,

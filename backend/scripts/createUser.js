@@ -17,6 +17,55 @@ const environmentKeys = [
 ];
 const useEnvironment = environmentKeys.some((key) => process.env[key]);
 
+function promptForPassword() {
+  stdout.write("Contraseña para el encargado (entrada oculta): ");
+  stdin.setRawMode(true);
+  stdin.resume();
+
+  return new Promise((resolve, reject) => {
+    let password = "";
+    let finished = false;
+
+    const cleanup = () => {
+      stdin.off("data", onData);
+      stdin.setRawMode(false);
+      stdout.write("\n");
+    };
+
+    const onData = (chunk) => {
+      for (const character of chunk.toString("utf8")) {
+        if (character === "\u0003") {
+          finished = true;
+          cleanup();
+          reject(new Error("Creación cancelada por el usuario."));
+          return;
+        }
+        if (character === "\r" || character === "\n") {
+          if (!finished) {
+            finished = true;
+            cleanup();
+            resolve(password);
+          }
+          return;
+        }
+        if (character === "\u007f" || character === "\b") {
+          if (password.length > 0) {
+            password = Array.from(password).slice(0, -1).join("");
+            stdout.write("\b \b");
+          }
+          continue;
+        }
+        if (character >= " ") {
+          password += character;
+          stdout.write("*");
+        }
+      }
+    };
+
+    stdin.on("data", onData);
+  });
+}
+
 async function promptForUser() {
   if (!stdin.isTTY || !stdout.isTTY) {
     throw new Error(
@@ -39,14 +88,19 @@ async function promptForUser() {
             `Área (${validAreas.join(", ")}): `,
           )).trim()
         : undefined;
+    prompt.close();
+
+    const generatedPassword = role !== "manager";
 
     return {
       name,
       email,
       role,
       area,
-      password: randomBytes(18).toString("base64url"),
-      generatedPassword: true,
+      password: generatedPassword
+        ? randomBytes(18).toString("base64url")
+        : await promptForPassword(),
+      generatedPassword,
     };
   } finally {
     prompt.close();

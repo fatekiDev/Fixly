@@ -75,7 +75,7 @@ El registro desde la app crea miembros. Para crear un encargado o administrador,
 npm run create-user
 ```
 
-Escribe el nombre, el correo y el rol que te pida el programa. Si eliges `manager`, selecciona también el área (`Aseo`, `TI`, `Mantenimiento` o `Construcción`). El programa crea una contraseña temporal aleatoria y la muestra una sola vez: guárdala para iniciar sesión y no la subas a Git. Repite el comando para crear cada cuenta de gestión. El programa usa la conexión configurada en `backend/.env`; no compartas ese archivo.
+Escribe el nombre, el correo y el rol que te pida el programa. Si eliges `manager`, selecciona el área (`Aseo`, `TI`, `Mantenimiento` o `Construcción`) e ingresa una contraseña en la terminal; se muestra enmascarada mientras escribes. Debe tener entre 8 y 72 bytes. Si eliges `admin`, el programa genera una contraseña provisoria aleatoria y la muestra una sola vez: guárdala para iniciar sesión y no la subas a Git. Repite el comando para crear cada cuenta de gestión. El programa usa la conexión configurada en `backend/.env`; no compartas ese archivo.
 
 También se pueden proporcionar las variables `NEW_USER_NAME`, `NEW_USER_EMAIL`, `NEW_USER_PASSWORD` y `NEW_USER_ROLE` en el entorno para automatizar la creación. Para rol `manager`, añade `NEW_USER_AREA`. Las contraseñas se guardan con bcrypt; el registro público nunca permite asignar roles privilegiados.
 

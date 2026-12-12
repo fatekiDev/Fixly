@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +28,23 @@ const urgencies: { value: AlertUrgency; label: string }[] = [
   { value: "medium", label: "Media" },
   { value: "high", label: "Alta" },
 ];
+const urgencyGuidance: Record<
+  AlertUrgency,
+  { description: string; example: string }
+> = {
+  low: {
+    description: "Es un detalle menor, sin riesgo inmediato y que no impide el uso normal.",
+    example: "Una silla con un tornillo suelto.",
+  },
+  medium: {
+    description: "Afecta parcialmente el uso y requiere atención, pero no hay un riesgo inmediato.",
+    example: "Una llave que gotea o una impresora que no funciona.",
+  },
+  high: {
+    description: "Existe riesgo para las personas o se bloquea un espacio o servicio importante.",
+    example: "Un cable expuesto, una fuga importante o una salida bloqueada.",
+  },
+};
 
 type SelectionTone = {
   background: string;
@@ -52,6 +70,7 @@ export function CreateAlertScreen() {
   const [building, setBuilding] = useState("");
   const [area, setArea] = useState<AlertArea>("Mantenimiento");
   const [urgency, setUrgency] = useState<AlertUrgency>("medium");
+  const [showUrgencyHelp, setShowUrgencyHelp] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -196,7 +215,22 @@ export function CreateAlertScreen() {
             </View>
           </View>
           <View style={styles.field}>
-            <Text style={styles.label}>Urgencia</Text>
+            <View style={styles.urgencyHeader}>
+              <Text style={styles.label}>Urgencia</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ayuda sobre los niveles de urgencia"
+                accessibilityHint="Muestra qué significan los niveles baja, media y alta."
+                hitSlop={8}
+                onPress={() => setShowUrgencyHelp(true)}
+                style={({ pressed }) => [
+                  styles.urgencyHelpButton,
+                  pressed && styles.urgencyHelpButtonPressed,
+                ]}
+              >
+                <Text style={styles.urgencyHelpMark}>?</Text>
+              </Pressable>
+            </View>
             <View style={styles.urgencyPicker}>
               {urgencies.map((item) => {
                 const selected = item.value === urgency;
@@ -243,6 +277,51 @@ export function CreateAlertScreen() {
           />
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setShowUrgencyHelp(false)}
+        transparent
+        visible={showUrgencyHelp}
+      >
+        <View style={styles.helpModalBackdrop}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar ayuda sobre urgencia"
+            onPress={() => setShowUrgencyHelp(false)}
+            style={styles.helpModalDismiss}
+          />
+          <View style={styles.helpModal}>
+            <ScrollView
+              contentContainerStyle={styles.helpModalContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={styles.helpModalTitle}>¿Cómo elegir la urgencia?</Text>
+              {urgencies.map((item) => {
+                const tone = urgencyTones[item.value];
+                const guidance = urgencyGuidance[item.value];
+                return (
+                  <View key={item.value} style={styles.helpLevel}>
+                    <Text style={[styles.helpLevelTitle, { color: tone.selectedText }]}>
+                      {item.label}
+                    </Text>
+                    <Text style={styles.helpLevelDescription}>
+                      {guidance.description}
+                    </Text>
+                    <Text style={styles.helpLevelExample}>
+                      Ejemplo: {guidance.example}
+                    </Text>
+                  </View>
+                );
+              })}
+              <PrimaryButton
+                label="Entendido"
+                onPress={() => setShowUrgencyHelp(false)}
+                variant="outline"
+              />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -315,6 +394,78 @@ function createStyles(colors: ThemeColors) {
     color: colors.text,
     fontFamily: fontFamily.medium,
     fontSize: 15,
+  },
+  urgencyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  urgencyHelpButton: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radii.pill,
+    backgroundColor: colors.infoBackground,
+  },
+  urgencyHelpButtonPressed: {
+    opacity: 0.65,
+  },
+  urgencyHelpMark: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.semiBold,
+    fontSize: 17,
+    lineHeight: 20,
+  },
+  helpModalBackdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    padding: spacing.lg,
+  },
+  helpModalDismiss: {
+    ...StyleSheet.absoluteFill,
+  },
+  helpModal: {
+    width: "100%",
+    maxWidth: 480,
+    maxHeight: "85%",
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+  },
+  helpModalContent: {
+    gap: spacing.md,
+  },
+  helpModalTitle: {
+    color: colors.text,
+    fontFamily: fontFamily.bold,
+    fontSize: 21,
+  },
+  helpLevel: {
+    gap: spacing.xs,
+    borderRadius: radii.field,
+    backgroundColor: colors.neutralBackground,
+    padding: spacing.md,
+  },
+  helpLevelTitle: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 16,
+  },
+  helpLevelDescription: {
+    color: colors.text,
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  helpLevelExample: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    lineHeight: 20,
   },
   description: {
     minHeight: 120,
