@@ -24,7 +24,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppShell fontsLoaded={fontsLoaded} fontError={fontError} />
+        <AuthProvider>
+          <AlertProvider>
+            <AppShell fontsLoaded={fontsLoaded} fontError={fontError} />
+          </AlertProvider>
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -52,18 +56,16 @@ function AppShell({
   }
 
   return (
-    <AuthProvider>
-      <AlertProvider>
-        <PushNotificationObserver />
-        <Stack
-          screenOptions={{
-            animation: "fade",
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
-      </AlertProvider>
-    </AuthProvider>
+    <>
+      <PushNotificationObserver />
+      <Stack
+        screenOptions={{
+          animation: "fade",
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+    </>
   );
 }
 
