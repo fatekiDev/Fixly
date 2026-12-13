@@ -461,6 +461,21 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   assert.equal(managerStats.data.resolved, 1);
   assert.equal(managerStats.data.approved, 1);
   assert.equal(typeof managerStats.data.averageDays, "number");
+  assert.equal(managerStats.data.awaitingReview, 0);
+  assert.equal(managerStats.data.active, 0);
+  assert.equal(managerStats.data.urgency.high, 1);
+  assert.ok(managerStats.data.timeline.length > 0);
+  const filteredManagerStats = await api(
+    `/api/alerts/stats/manager?from=0&to=${Date.now() + 1}&bucket=day`,
+    { token: managerToken },
+  );
+  assert.equal(filteredManagerStats.status, 200);
+  assert.equal(filteredManagerStats.data.resolved, 1);
+  const invalidStatsRange = await api(
+    "/api/alerts/stats/manager?from=200&to=100&bucket=day",
+    { token: managerToken },
+  );
+  assert.equal(invalidStatsRange.status, 400);
 
   // M3 Retirar alerta: solo el dueño y solo mientras está pendiente.
   const toWithdraw = await api("/api/alerts", {

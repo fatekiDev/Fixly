@@ -417,11 +417,41 @@ export async function deleteAlert(request, response) {
 // E3 Bitácora: estadísticas reales del encargado calculadas con una agregación
 // (casos resueltos, aprobados y días promedio entre la creación y la resolución).
 export async function getManagerStats(request, response) {
+  const allowedBuckets = new Set(["hour", "day", "week", "month"]);
+  const { from: rawFrom, to: rawTo, bucket: rawBucket = "month" } = request.query;
+  const bucket = String(rawBucket);
+  if (!allowedBuckets.has(bucket)) {
+    throw new HttpError(400, "El intervalo del dashboard no es válido.");
+  }
+
+  let dateRange = null;
+  if (rawFrom !== undefined || rawTo !== undefined) {
+    const from = Number(rawFrom);
+    const to = Number(rawTo);
+    if (
+      typeof rawFrom !== "string" ||
+      typeof rawTo !== "string" ||
+      !/^\d+$/.test(rawFrom) ||
+      !/^\d+$/.test(rawTo) ||
+      !Number.isSafeInteger(from) ||
+      !Number.isSafeInteger(to) ||
+      Number.isNaN(new Date(from).getTime()) ||
+      Number.isNaN(new Date(to).getTime()) ||
+      from >= to
+    ) {
+      throw new HttpError(400, "El rango de fechas del dashboard no es válido.");
+    }
+    dateRange = { $gte: new Date(from), $lt: new Date(to) };
+  }
+
+  const resolvedMatch = {
+    status: { $in: ["awaiting_review", "approved"] },
+    resolvedAt: { $type: "date", ...(dateRange ?? {}) },
+  };
   const [stats] = await Alert.aggregate([
     {
       $match: {
         managerId: request.user._id,
-        status: { $in: ["awaiting_review", "approved"] },
       },
     },
     {
@@ -430,7 +460,7 @@ export async function getManagerStats(request, response) {
           $let: {
             vars: {
               found: {
-                $first: {
+                $last: {
                   $filter: {
                     input: "$history",
                     cond: { $eq: ["$$this.type", "resolved"] },
@@ -444,21 +474,85 @@ export async function getManagerStats(request, response) {
       },
     },
     {
-      $group: {
-        _id: null,
-        resolved: { $sum: 1 },
-        approved: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] } },
-        averageMs: { $avg: { $subtract: ["$resolvedAt", "$createdAt"] } },
+      $facet: {
+        summary: [
+          { $match: resolvedMatch },
+          {
+            $group: {
+              _id: null,
+              resolved: { $sum: 1 },
+              approved: {
+                $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] },
+              },
+              awaitingReview: {
+                $sum: {
+                  $cond: [{ $eq: ["$status", "awaiting_review"] }, 1, 0],
+                },
+              },
+              averageMs: {
+                $avg: { $subtract: ["$resolvedAt", "$createdAt"] },
+              },
+            },
+          },
+        ],
+        timeline: [
+          { $match: resolvedMatch },
+          {
+            $set: {
+              bucketAt: {
+                $dateTrunc: {
+                  date: { $toDate: "$resolvedAt" },
+                  unit: bucket,
+                  timezone: "America/Santiago",
+                  ...(bucket === "week" ? { startOfWeek: "monday" } : {}),
+                },
+              },
+            },
+          },
+          {
+            $group: {
+              _id: "$bucketAt",
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ],
+        urgency: [
+          { $match: resolvedMatch },
+          {
+            $group: {
+              _id: "$urgency",
+              count: { $sum: 1 },
+            },
+          },
+        ],
+        active: [
+          { $match: { status: "in_progress" } },
+          { $count: "count" },
+        ],
       },
     },
   ]);
   const DAY_MS = 24 * 60 * 60 * 1000;
+  const summary = stats?.summary[0];
+  const urgency = { low: 0, medium: 0, high: 0 };
+  for (const item of stats?.urgency ?? []) {
+    if (item._id in urgency) urgency[item._id] = item.count;
+  }
+
   response.json({
-    resolved: stats?.resolved ?? 0,
-    approved: stats?.approved ?? 0,
+    resolved: summary?.resolved ?? 0,
+    approved: summary?.approved ?? 0,
+    awaitingReview: summary?.awaitingReview ?? 0,
+    active: stats?.active[0]?.count ?? 0,
     averageDays:
-      stats?.averageMs != null
-        ? Math.round((stats.averageMs / DAY_MS) * 10) / 10
+      summary?.averageMs != null
+        ? Math.round((summary.averageMs / DAY_MS) * 10) / 10
         : null,
+    timeline: (stats?.timeline ?? []).map((item) => ({
+      timestamp: item._id.getTime(),
+      count: item.count,
+    })),
+    urgency,
   });
 }

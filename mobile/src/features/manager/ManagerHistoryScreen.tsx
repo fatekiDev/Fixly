@@ -1,6 +1,6 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useEffect, useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertBadge } from "@/components/AlertBadge";
 import { AppScreen } from "@/components/AppScreen";
@@ -23,6 +23,7 @@ type ManagerStats = {
 const managerTabs: AppTab[] = [
   { href: "/manager", label: "Bandeja" },
   { href: "/manager/history", label: "Bitácora" },
+  { href: "/manager/profile" as Href, label: "Perfil" },
 ];
 
 export function ManagerHistoryScreen() {

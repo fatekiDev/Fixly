@@ -1,6 +1,6 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
@@ -18,6 +18,7 @@ type InboxFilter = "new" | "in_progress" | "resolved";
 const managerTabs: AppTab[] = [
   { href: "/manager", label: "Bandeja" },
   { href: "/manager/history", label: "Bitácora" },
+  { href: "/manager/profile" as Href, label: "Perfil" },
 ];
 
 export function ManagerInboxScreen() {
