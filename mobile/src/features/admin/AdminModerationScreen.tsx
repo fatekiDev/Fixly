@@ -1,6 +1,6 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
@@ -18,6 +18,7 @@ type ModerationTab = "publications" | "closures";
 const adminTabs: AppTab[] = [
   { href: "/admin", label: "Moderación" },
   { href: "/admin/users", label: "Usuarios" },
+  { href: "/leaderboard" as Href, label: "Destacados" },
   { href: "/admin/profile", label: "Perfil" },
 ];
 

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useThemedStyles, useTheme, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -13,6 +14,11 @@ const tabSymbols = {
     android: "account_circle",
     web: "account_circle",
   },
+  Progreso: {
+    ios: "chart.bar.xaxis",
+    android: "trending_up",
+    web: "trending_up",
+  },
   Bandeja: { ios: "tray.full", android: "inbox", web: "inbox" },
   "Bitácora": { ios: "book.closed", android: "history", web: "history" },
   "Moderación": {
@@ -21,6 +27,7 @@ const tabSymbols = {
     web: "verified_user",
   },
   Usuarios: { ios: "person.2", android: "group", web: "group" },
+  Destacados: { ios: "medal", android: "emoji_events", web: "emoji_events" },
 } as const;
 
 export type AppTab = {
@@ -38,6 +45,10 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const hasCreateTab = tabs.some((tab) => tab.label === "Nueva");
+  const hasMemberLeaderboard =
+    hasCreateTab && tabs.some((tab) => tab.label === "Destacados");
+  const hasMemberProgress =
+    hasCreateTab && tabs.some((tab) => tab.label === "Progreso");
 
   const handleTabPress = (href: Href) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -51,30 +62,35 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
         const isCreateTab = tab.label === "Nueva";
         if (isCreateTab) {
           return (
-            <View
-              key={tab.href.toString()}
-              style={[styles.tab, styles.memberTab, styles.createSlot]}
-            >
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityLabel="Crear nueva alerta"
-                accessibilityState={{ selected }}
-                onPress={() => handleTabPress(tab.href)}
-                style={({ pressed }) => [
-                  styles.createButton,
-                  pressed && styles.createButtonPressed,
-                ]}
-              >
-                <View style={styles.createButtonCore}>
-                  <SymbolView
-                    name={tabSymbols.Nueva}
-                    size={28}
-                    tintColor={colors.primaryText}
-                  />
-                </View>
-              </Pressable>
-              <Text style={styles.createLabel}>Nueva</Text>
-            </View>
+            <Fragment key={tab.href.toString()}>
+              <View style={[styles.tab, styles.memberTab, styles.createSlot]}>
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityLabel="Crear nueva alerta"
+                  accessibilityState={{ selected }}
+                  onPress={() => handleTabPress(tab.href)}
+                  style={({ pressed }) => [
+                    styles.createButton,
+                    pressed && styles.createButtonPressed,
+                  ]}
+                >
+                  <View style={styles.createButtonCore}>
+                    <SymbolView
+                      name={tabSymbols.Nueva}
+                      size={28}
+                      tintColor={colors.primaryText}
+                    />
+                  </View>
+                </Pressable>
+                <Text style={styles.createLabel}>Nueva</Text>
+              </View>
+              {hasMemberLeaderboard && !hasMemberProgress ? (
+                <View
+                  key="member-tab-spacer"
+                  style={[styles.tab, styles.memberTab]}
+                />
+              ) : null}
+            </Fragment>
           );
         }
 
@@ -111,7 +127,18 @@ export function AppTabs({ active, tabs }: AppTabsProps) {
                 tintColor={selected ? colors.primary : colors.textSecondary}
               />
             )}
-            <Text style={[styles.label, selected && styles.labelSelected]}>
+            <Text
+              style={[
+                styles.label,
+                hasMemberLeaderboard &&
+                  tab.label === "Destacados" &&
+                  styles.memberLeaderboardLabel,
+                hasMemberProgress &&
+                  tab.label === "Progreso" &&
+                  styles.memberProgressLabel,
+                selected && styles.labelSelected,
+              ]}
+            >
               {tab.label}
             </Text>
           </Pressable>
@@ -163,6 +190,12 @@ function createStyles(colors: ThemeColors) {
   memberTab: {
     minHeight: 64,
     justifyContent: "center",
+  },
+  memberLeaderboardLabel: {
+    fontSize: 10,
+  },
+  memberProgressLabel: {
+    fontSize: 10,
   },
   iconBadge: {
     width: 34,

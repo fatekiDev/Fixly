@@ -18,7 +18,7 @@ Por detrás: la app está hecha con React Native y Expo. Se comunica con una API
 
 ## 5. Demostración (video) [1:25 - 2:30]  Deja correr el video sin sonido y narra encima.
 
-Esta es una alerta completa en la app. Como miembro reporto un problema con foto, urgencia y área. El encargado de esa área la recibe y la acepta. La soluciona y sube una foto de evidencia. El administrador compara el antes y el después y aprueba el cierre. Y quien reportó gana 10 puntos.
+Veamos una alerta en la app. Como miembro reporto un problema con foto, urgencia y área responsable. El encargado de esa área la recibe en su bandeja y la acepta. La soluciona, sube una foto de evidencia y la marca como resuelta. Después el administrador verifica el cierre y quien reportó gana 10 puntos.
 
 ## 6. Próximos pasos [2:30 - 2:55]
 

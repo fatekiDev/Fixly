@@ -1,6 +1,6 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useCallback, useEffect, useState } from "react";
-import { Redirect } from "expo-router";
+import { Redirect, type Href } from "expo-router";
 import {
   FlatList,
   Pressable,
@@ -22,6 +22,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 const adminTabs: AppTab[] = [
   { href: "/admin", label: "Moderación" },
   { href: "/admin/users", label: "Usuarios" },
+  { href: "/leaderboard" as Href, label: "Destacados" },
   { href: "/admin/profile", label: "Perfil" },
 ];
 

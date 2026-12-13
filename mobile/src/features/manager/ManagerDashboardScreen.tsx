@@ -38,6 +38,7 @@ type InfoContent = { title: string; description: string };
 const managerTabs: AppTab[] = [
   { href: "/manager", label: "Bandeja" },
   { href: "/manager/history", label: "Bitácora" },
+  { href: "/leaderboard" as Href, label: "Destacados" },
   { href: "/manager/profile" as Href, label: "Perfil" },
 ];
 

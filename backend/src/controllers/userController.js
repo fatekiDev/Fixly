@@ -73,6 +73,7 @@ export async function listMemberLeaderboard(_request, response) {
     .map((member) => ({
       id: member._id.toString(),
       name: member.name,
+      approvedClosures: closuresByMember.get(member._id.toString()) ?? 0,
       points: calculateMemberPoints(closuresByMember.get(member._id.toString()) ?? 0),
     }))
     .sort((first, second) =>

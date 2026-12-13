@@ -24,7 +24,11 @@ router.post(
   requireRole("admin"),
   reviewProfilePhoto,
 );
-router.get("/members/leaderboard", requireRole("admin", "manager"), listMemberLeaderboard);
+router.get(
+  "/members/leaderboard",
+  requireRole("admin", "manager", "member"),
+  listMemberLeaderboard,
+);
 router.get("/managers", requireRole("manager", "admin"), listManagers);
 router.get("/", requireRole("admin"), listUsers);
 

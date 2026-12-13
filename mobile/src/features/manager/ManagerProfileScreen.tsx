@@ -2,7 +2,6 @@ import { Redirect, useRouter, type Href } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
-import { MemberLeaderboard } from "@/components/MemberLeaderboard";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { fontFamily, radii, spacing } from "@/constants/theme";
@@ -12,6 +11,7 @@ import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvide
 const managerTabs: AppTab[] = [
   { href: "/manager", label: "Bandeja" },
   { href: "/manager/history", label: "Bitácora" },
+  { href: "/leaderboard" as Href, label: "Destacados" },
   { href: "/manager/profile" as Href, label: "Perfil" },
 ];
 
@@ -69,7 +69,6 @@ export function ManagerProfileScreen() {
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
-      <MemberLeaderboard />
       <Pressable
         accessibilityRole="button"
         onPress={handleSignOut}

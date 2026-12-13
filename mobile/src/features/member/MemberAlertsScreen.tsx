@@ -1,6 +1,6 @@
 import { useThemedStyles, type ThemeColors } from "@/features/theme/ThemeProvider";
 import { useMemo, useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
@@ -16,7 +16,9 @@ type MemberFilter = "all" | "new" | "in_progress" | "resolved";
 
 const memberTabs: AppTab[] = [
   { href: "/member", label: "Alertas" },
+  { href: "/leaderboard" as Href, label: "Destacados" },
   { href: "/member/new-alert", label: "Nueva" },
+  { href: "/member/progress" as Href, label: "Progreso" },
   { href: "/member/profile", label: "Perfil" },
 ];
 
