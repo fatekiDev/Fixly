@@ -448,6 +448,26 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   assert.equal(points.status, 200);
   assert.equal(points.data.points, 10);
 
+  const adminLeaderboard = await api("/api/users/members/leaderboard", {
+    token: adminToken,
+  });
+  assert.equal(adminLeaderboard.status, 200);
+  const rankedMember = adminLeaderboard.data.members.find(
+    (member) => member.id === memberId,
+  );
+  assert.equal(rankedMember.points, 10);
+  assert.equal(typeof rankedMember.rank, "number");
+  assert.equal("email" in rankedMember, false);
+  const managerLeaderboard = await api("/api/users/members/leaderboard", {
+    token: managerToken,
+  });
+  assert.equal(managerLeaderboard.status, 200);
+  assert.ok(managerLeaderboard.data.members.some((member) => member.id === memberId));
+  const memberLeaderboard = await api("/api/users/members/leaderboard", {
+    token: memberToken,
+  });
+  assert.equal(memberLeaderboard.status, 403);
+
   // Historial embebido: cada paso del flujo quedó registrado en orden.
   assert.deepEqual(
     reviewed.data.alert.history.map((entry) => entry.type),

@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
+import { Alert } from "../models/Alert.js";
 import { User } from "../models/User.js";
 import { HttpError } from "../utils/HttpError.js";
 import { parseInput } from "../utils/validate.js";
 import { profilePhotoReviewSchema } from "../schemas/userSchemas.js";
 import { createUploadDocument, deleteUploadFile } from "./uploadController.js";
 import { dispatchPushNotification } from "../services/pushNotifications.js";
+import { calculateMemberPoints } from "../domain/memberPoints.js";
 
 function serializeUser(user) {
   return {
@@ -49,6 +51,36 @@ export async function listManagers(_request, response) {
     .sort({ area: 1, name: 1 })
     .lean();
   response.json({ managers: managers.map(serializeUser) });
+}
+
+export async function listMemberLeaderboard(_request, response) {
+  const [members, approvedClosures] = await Promise.all([
+    User.find({ role: "member" }, "_id name").sort({ name: 1 }).lean(),
+    Alert.aggregate([
+      { $match: { status: "approved", reporterId: { $ne: null } } },
+      {
+        $group: {
+          _id: "$reporterId",
+          approvedClosures: { $sum: 1 },
+        },
+      },
+    ]),
+  ]);
+  const closuresByMember = new Map(
+    approvedClosures.map((entry) => [entry._id.toString(), entry.approvedClosures]),
+  );
+  const leaderboard = members
+    .map((member) => ({
+      id: member._id.toString(),
+      name: member.name,
+      points: calculateMemberPoints(closuresByMember.get(member._id.toString()) ?? 0),
+    }))
+    .sort((first, second) =>
+      second.points - first.points || first.name.localeCompare(second.name, "es"),
+    )
+    .map((member, index) => ({ ...member, rank: index + 1 }));
+
+  response.json({ members: leaderboard });
 }
 
 export async function updateProfilePhoto(request, response) {

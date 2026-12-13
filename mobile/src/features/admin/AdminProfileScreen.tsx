@@ -3,6 +3,7 @@ import { Redirect, useRouter } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppScreen } from "@/components/AppScreen";
 import { AppTabs, type AppTab } from "@/components/AppTabs";
+import { MemberLeaderboard } from "@/components/MemberLeaderboard";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { fontFamily, radii, spacing } from "@/constants/theme";
@@ -48,6 +49,7 @@ export function AdminProfileScreen() {
         <Text style={styles.email}>{user.email}</Text>
         <Text style={styles.role}>{ROLE_LABELS[user.role]}</Text>
       </View>
+      <MemberLeaderboard />
       <Pressable
         accessibilityRole="button"
         onPress={handleSignOut}

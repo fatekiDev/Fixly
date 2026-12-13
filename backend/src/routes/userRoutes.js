@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  listMemberLeaderboard,
   listManagers,
   listUsers,
   reviewProfilePhoto,
@@ -23,6 +24,7 @@ router.post(
   requireRole("admin"),
   reviewProfilePhoto,
 );
+router.get("/members/leaderboard", requireRole("admin", "manager"), listMemberLeaderboard);
 router.get("/managers", requireRole("manager", "admin"), listManagers);
 router.get("/", requireRole("admin"), listUsers);
 
