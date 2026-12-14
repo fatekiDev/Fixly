@@ -16,7 +16,7 @@ type LeaderboardMember = {
   id: string;
   name: string;
   points: number;
-  approvedClosures: number;
+  approvedClosures?: number;
   rank: number;
 };
 
@@ -95,6 +95,8 @@ export function MemberProgressScreen() {
   }
 
   const myStanding = members.find((member) => member.id === user.id);
+  const approvedClosures =
+    myStanding?.approvedClosures ?? (myStanding?.points ?? 0) / 10;
   const memberAbove = myStanding
     ? members.find((member) => member.rank === myStanding.rank - 1)
     : undefined;
@@ -148,8 +150,8 @@ export function MemberProgressScreen() {
               <View style={styles.pointsLabelGroup}>
                 <Text style={styles.pointsLabel}>Puntos acumulados</Text>
                 <Text style={styles.pointsHint}>
-                  {myStanding.approvedClosures}{" "}
-                  {myStanding.approvedClosures === 1
+                  {approvedClosures}{" "}
+                  {approvedClosures === 1
                     ? "reporte efectivo"
                     : "reportes efectivos"}
                 </Text>
@@ -177,7 +179,7 @@ export function MemberProgressScreen() {
 
           <View style={styles.statsGrid}>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>{myStanding.approvedClosures}</Text>
+              <Text style={styles.statValue}>{approvedClosures}</Text>
               <Text style={styles.statLabel}>Cierres aprobados</Text>
             </View>
             <View style={styles.statCard}>
