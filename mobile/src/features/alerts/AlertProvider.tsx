@@ -40,6 +40,7 @@ type AlertContextValue = {
   moderateAlert: (id: string, valid: boolean) => Promise<void>;
   reviewClosure: (id: string, approved: boolean) => Promise<void>;
   reassignAlert: (id: string, area: AlertArea) => Promise<void>;
+  reassignPendingAlert: (id: string, area: AlertArea) => Promise<void>;
   withdrawAlert: (id: string) => Promise<void>;
 };
 
@@ -193,6 +194,29 @@ export function AlertProvider({ children }: PropsWithChildren) {
     [refreshAlerts],
   );
 
+  const reassignPendingAlert = useCallback(
+    async (id: string, area: AlertArea) => {
+      try {
+        await apiRequest(`/api/alerts/${id}/reassign-pending`, {
+          method: "POST",
+          body: { area },
+        });
+        await refreshAlerts();
+      } catch (actionError) {
+        if (isConflictError(actionError)) {
+          await refreshAlerts();
+        }
+        setError(
+          actionError instanceof Error
+            ? actionError.message
+            : "No pudimos corregir el área de la publicación.",
+        );
+        throw actionError;
+      }
+    },
+    [refreshAlerts],
+  );
+
   const resolveAlert = useCallback(
     async (id: string, _managerId: string, evidenceUri?: string) => {
       try {
@@ -235,6 +259,9 @@ export function AlertProvider({ children }: PropsWithChildren) {
         });
         await refreshAlerts();
       } catch (actionError) {
+        if (isConflictError(actionError)) {
+          await refreshAlerts();
+        }
         setError(actionError instanceof Error ? actionError.message : "No pudimos moderar la alerta.");
         throw actionError;
       }
@@ -268,6 +295,7 @@ export function AlertProvider({ children }: PropsWithChildren) {
       acceptAlert,
       releaseAlert,
       reassignAlert,
+      reassignPendingAlert,
       withdrawAlert,
       resolveAlert,
       moderateAlert,
@@ -282,6 +310,7 @@ export function AlertProvider({ children }: PropsWithChildren) {
       acceptAlert,
       releaseAlert,
       reassignAlert,
+      reassignPendingAlert,
       withdrawAlert,
       resolveAlert,
       moderateAlert,
@@ -298,6 +327,14 @@ export function useAlerts() {
     throw new Error("useAlerts debe usarse dentro de AlertProvider.");
   }
   return context;
+}
+
+function isConflictError(error: unknown): error is Error & { status: number } {
+  return (
+    error instanceof Error &&
+    "status" in error &&
+    error.status === 409
+  );
 }
 
 export function getAlertStatusLabel(status: AlertStatus) {

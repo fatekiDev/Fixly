@@ -37,9 +37,12 @@ export function ManagerInboxScreen() {
   const assignedOrNew = alerts.filter(
     (alert) =>
       alert.area === user.area &&
-      (alert.status === "new" || alert.managerId === user.id),
+      ((alert.status === "new" && alert.moderationStatus === "approved") ||
+        alert.managerId === user.id),
   );
-  const newAlerts = assignedOrNew.filter((alert) => alert.status === "new");
+  const newAlerts = assignedOrNew.filter(
+    (alert) => alert.status === "new" && alert.moderationStatus === "approved",
+  );
   const inProgressAlerts = assignedOrNew.filter(
     (alert) => alert.status === "in_progress",
   );

@@ -11,7 +11,11 @@ import {
   reassignAlertSchema,
   resolveAlertSchema,
 } from "../schemas/alertSchemas.js";
-import { closureUpdate, moderationUpdate } from "../domain/alertWorkflow.js";
+import {
+  assertAlertAvailableToManager,
+  closureUpdate,
+  moderationUpdate,
+} from "../domain/alertWorkflow.js";
 import { calculateMemberPoints } from "../domain/memberPoints.js";
 import { dispatchPushNotification } from "../services/pushNotifications.js";
 import { deleteUploadFile } from "./uploadController.js";
@@ -76,6 +80,10 @@ export async function listAlerts(request, response) {
     query.reporterId = request.user.id;
   } else if (request.user.role === "manager") {
     query.area = request.user.area;
+    query.$or = [
+      { moderationStatus: "approved" },
+      { status: { $ne: "new" } },
+    ];
   }
 
   const alerts = await populateAlert(
@@ -86,7 +94,9 @@ export async function listAlerts(request, response) {
 
 export async function listPendingModeration(_request, response) {
   const alerts = await populateAlert(
-    Alert.find({ moderationStatus: "pending" }).sort({ createdAt: -1 }).limit(200),
+    Alert.find({ moderationStatus: "pending", status: "new" })
+      .sort({ createdAt: -1 })
+      .limit(200),
   );
   response.json({ alerts: alerts.map(serializeAlert) });
 }
@@ -131,14 +141,6 @@ export async function createAlert(request, response) {
     history: [historyEvent("created", request.user)],
   });
   const populated = await populateAlert(Alert.findById(alert.id));
-  await dispatchPushNotification(
-    { role: "manager", area: alert.area },
-    {
-      title: "Nueva alerta para tu área",
-      body: `Hay una nueva alerta en ${alert.area}.`,
-      data: { alertId: alert.id, destination: "manager" },
-    },
-  );
   response.status(201).json({ alert: serializeAlert(populated) });
 }
 
@@ -150,8 +152,13 @@ export async function acceptAlert(request, response) {
   if (alertToAccept.area !== request.user.area) {
     throw new HttpError(403, "Esta alerta pertenece a otra área.");
   }
+  assertAlertAvailableToManager(alertToAccept);
   const alert = await Alert.findOneAndUpdate(
-    { _id: alertToAccept.id, status: "new" },
+    {
+      _id: alertToAccept.id,
+      status: "new",
+      moderationStatus: "approved",
+    },
     {
       $set: { status: "in_progress", managerId: request.user.id },
       $push: { history: historyEvent("accepted", request.user) },
@@ -187,7 +194,12 @@ export async function reassignAlert(request, response) {
   }
 
   const alert = await Alert.findOneAndUpdate(
-    { _id: request.params.id, area: request.user.area, status: "new" },
+    {
+      _id: request.params.id,
+      area: request.user.area,
+      status: "new",
+      moderationStatus: "approved",
+    },
     {
       $set: { area: input.area },
       $unset: { managerId: 1 },
@@ -208,7 +220,7 @@ export async function reassignAlert(request, response) {
     }
     throw new HttpError(
       409,
-      "Solo puedes derivar alertas nuevas que correspondan a tu área.",
+      "Solo puedes derivar alertas aprobadas, nuevas y de tu área.",
     );
   }
 
@@ -317,17 +329,86 @@ export async function moderateAlert(request, response) {
   if (!alert) {
     throw new HttpError(409, "La publicación fue revisada por otra sesión.");
   }
-  await dispatchPushNotification(
-    { _id: alert.reporterId },
-    {
-      title: "Actualización de tu alerta",
-      body: input.valid
-        ? "Tu alerta fue aprobada para su gestión."
-        : "Tu alerta fue declinada por administración.",
-      data: { alertId: alert.id, destination: "member" },
-    },
-  );
+  const notifications = [
+    dispatchPushNotification(
+      { _id: alert.reporterId },
+      {
+        title: "Actualización de tu alerta",
+        body: input.valid
+          ? "Tu alerta fue aprobada para su gestión."
+          : "Tu alerta fue declinada por administración.",
+        data: { alertId: alert.id, destination: "member" },
+      },
+    ),
+  ];
+  if (input.valid) {
+    notifications.push(
+      dispatchPushNotification(
+        { role: "manager", area: alert.area },
+        {
+          title: "Nueva alerta para tu área",
+          body: `Hay una nueva alerta aprobada en ${alert.area}.`,
+          data: { alertId: alert.id, destination: "manager" },
+        },
+      ),
+    );
+  }
+  await Promise.all(notifications);
   response.json({ alert: serializeAlert(await populateAlert(Alert.findById(alert.id))) });
+}
+
+export async function reassignPendingAlert(request, response) {
+  const input = parseInput(reassignAlertSchema, request.body);
+  const currentAlert = await Alert.findById(request.params.id);
+  if (!currentAlert) {
+    throw new HttpError(404, "No encontramos esta alerta.");
+  }
+  if (
+    currentAlert.moderationStatus !== "pending" ||
+    currentAlert.status !== "new"
+  ) {
+    throw new HttpError(
+      409,
+      "Solo puedes corregir el área de publicaciones nuevas pendientes de revisión.",
+    );
+  }
+  if (input.area === currentAlert.area) {
+    throw new HttpError(400, "Selecciona un área distinta a la actual.");
+  }
+
+  const destinationManager = await User.findOne({
+    role: "manager",
+    area: input.area,
+  }).select("_id");
+  if (!destinationManager) {
+    throw new HttpError(409, "No hay un encargado registrado para esa área.");
+  }
+
+  const alert = await Alert.findOneAndUpdate(
+    {
+      _id: currentAlert.id,
+      moderationStatus: "pending",
+      status: "new",
+    },
+    {
+      $set: { area: input.area },
+      $push: {
+        history: historyEvent(
+          "reassigned",
+          request.user,
+          `Área corregida de ${currentAlert.area} a ${input.area}`,
+        ),
+      },
+    },
+    { new: true, runValidators: true },
+  );
+  if (!alert) {
+    throw new HttpError(409, "La publicación cambió mientras corregías el área.");
+  }
+
+  response.json({
+    alert: serializeAlert(await populateAlert(Alert.findById(alert.id))),
+  });
 }
 
 export async function reviewClosure(request, response) {

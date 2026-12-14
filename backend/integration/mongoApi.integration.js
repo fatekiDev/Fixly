@@ -301,6 +301,25 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   });
   assert.equal(wrongAreaAccept.status, 403);
 
+  const pendingAccept = await api(`/api/alerts/${alertId}/accept`, {
+    method: "POST",
+    token: managerToken,
+  });
+  assert.equal(pendingAccept.status, 409);
+  const inboxBeforeApproval = await api("/api/alerts", { token: managerToken });
+  assert.equal(
+    inboxBeforeApproval.data.alerts.some((alert) => alert.id === alertId),
+    false,
+  );
+
+  const approvedPublication = await api(`/api/alerts/${alertId}/moderation`, {
+    method: "POST",
+    token: adminToken,
+    body: { valid: true },
+  });
+  assert.equal(approvedPublication.status, 200);
+  assert.equal(approvedPublication.data.alert.moderationStatus, "approved");
+
   const transferAlertResponse = await api("/api/alerts", {
     method: "POST",
     token: memberToken,
@@ -327,11 +346,21 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   );
   assert.equal(forbiddenTransfer.status, 403);
 
-  const missingDestinationManager = await api(
-    `/api/alerts/${transferAlertId}/reassign`,
+  const forbiddenAdminReassign = await api(
+    `/api/alerts/${transferAlertId}/reassign-pending`,
     {
       method: "POST",
-      token: managerToken,
+      token: memberToken,
+      body: { area: "Aseo" },
+    },
+  );
+  assert.equal(forbiddenAdminReassign.status, 403);
+
+  const missingDestinationManager = await api(
+    `/api/alerts/${transferAlertId}/reassign-pending`,
+    {
+      method: "POST",
+      token: adminToken,
       body: { area: "Construcción" },
     },
   );
@@ -348,10 +377,10 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   assert.equal(sameAreaTransfer.status, 400);
 
   const transferred = await api(
-    `/api/alerts/${transferAlertId}/reassign`,
+    `/api/alerts/${transferAlertId}/reassign-pending`,
     {
       method: "POST",
-      token: managerToken,
+      token: adminToken,
       body: { area: "Aseo" },
     },
   );
@@ -359,6 +388,16 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   assert.equal(transferred.data.alert.area, "Aseo");
   assert.equal(transferred.data.alert.status, "new");
   assert.equal(transferred.data.alert.managerId, undefined);
+
+  const transferApproved = await api(
+    `/api/alerts/${transferAlertId}/moderation`,
+    {
+      method: "POST",
+      token: adminToken,
+      body: { valid: true },
+    },
+  );
+  assert.equal(transferApproved.status, 200);
 
   const maintenanceInbox = await api("/api/alerts", { token: managerToken });
   assert.equal(
@@ -473,7 +512,13 @@ test("MongoDB-backed auth, permissions, alert workflow, and points", async () =>
   // Historial embebido: cada paso del flujo quedó registrado en orden.
   assert.deepEqual(
     reviewed.data.alert.history.map((entry) => entry.type),
-    ["created", "accepted", "resolved", "closure_approved"],
+    [
+      "created",
+      "moderation_approved",
+      "accepted",
+      "resolved",
+      "closure_approved",
+    ],
   );
   assert.ok(reviewed.data.alert.history.every((entry) => typeof entry.at === "number"));
 

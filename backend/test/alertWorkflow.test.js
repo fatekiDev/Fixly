@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closureUpdate, moderationUpdate } from "../src/domain/alertWorkflow.js";
+import {
+  assertAlertAvailableToManager,
+  closureUpdate,
+  moderationUpdate,
+} from "../src/domain/alertWorkflow.js";
 import { calculateMemberPoints } from "../src/domain/memberPoints.js";
 
 test("new member starts with zero points", () => {
@@ -29,6 +33,37 @@ test("admin rejection declines a pending alert", () => {
 test("moderation cannot be repeated", () => {
   assert.throws(
     () => moderationUpdate({ moderationStatus: "approved", status: "new" }, true),
+    { status: 409 },
+  );
+});
+
+test("moderation cannot be used after a manager starts handling a report", () => {
+  assert.throws(
+    () =>
+      moderationUpdate(
+        { moderationStatus: "pending", status: "awaiting_review" },
+        true,
+      ),
+    {
+      status: 409,
+      message: "Esta publicación ya está en gestión. Revisa el caso desde la pestaña de cierres.",
+    },
+  );
+});
+
+test("managers can only accept an approved new alert", () => {
+  assert.doesNotThrow(() =>
+    assertAlertAvailableToManager({
+      moderationStatus: "approved",
+      status: "new",
+    }),
+  );
+  assert.throws(
+    () =>
+      assertAlertAvailableToManager({
+        moderationStatus: "pending",
+        status: "new",
+      }),
     { status: 409 },
   );
 });

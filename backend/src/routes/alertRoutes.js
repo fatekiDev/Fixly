@@ -10,6 +10,7 @@ import {
   listPendingClosures,
   listPendingModeration,
   moderateAlert,
+  reassignPendingAlert,
   reassignAlert,
   releaseAlert,
   resolveAlert,
@@ -33,6 +34,7 @@ router.post("/:id/reassign", requireRole("manager"), reassignAlert);
 router.post("/:id/release", requireRole("manager"), releaseAlert);
 router.post("/:id/resolve", requireRole("manager"), resolveAlert);
 router.post("/:id/moderation", requireRole("admin"), moderateAlert);
+router.post("/:id/reassign-pending", requireRole("admin"), reassignPendingAlert);
 router.post("/:id/review", requireRole("admin"), reviewClosure);
 router.get("/:id", getAlert);
 router.delete("/:id", requireRole("member"), deleteAlert);

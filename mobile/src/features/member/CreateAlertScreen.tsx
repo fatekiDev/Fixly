@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthField } from "@/components/AuthField";
+import { AreaGuidanceButton } from "@/components/AreaGuidanceButton";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { AlertArea, AlertUrgency } from "@/types/alerts";
@@ -179,7 +180,10 @@ export function CreateAlertScreen() {
             value={building}
           />
           <View style={styles.field}>
-            <Text style={styles.label}>Área responsable</Text>
+            <View style={styles.areaHeader}>
+              <Text style={styles.label}>Área responsable</Text>
+              <AreaGuidanceButton />
+            </View>
             <View style={styles.chips}>
               {areas.map((item) => {
                 const selected = item === area;
@@ -388,6 +392,12 @@ function createStyles(colors: ThemeColors) {
     letterSpacing: -0.8,
   },
   field: {
+    gap: spacing.sm,
+  },
+  areaHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: spacing.sm,
   },
   label: {

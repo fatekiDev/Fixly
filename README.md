@@ -16,10 +16,10 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 
 ## ¿Cómo funciona?
 
-1. Un **miembro** (alumno, trabajador) publica una alerta con foto, título, descripción, urgencia y área responsable.
-2. La alerta se publica **de inmediato** y el **encargado** del área recibe el aviso.
-3. El encargado acepta el caso, lo resuelve y sube evidencia.
-4. El **administrador** modera las publicaciones falsas y aprueba el cierre del caso.
+1. Un **miembro** (alumno, trabajador) envía una alerta con foto, título, descripción, urgencia y área responsable.
+2. El **administrador** revisa la publicación: puede aprobarla, declinarla si es falsa o duplicada, o corregir su área antes de aprobarla.
+3. Solo después de aprobarse, el **encargado** del área recibe el aviso, acepta el caso, lo resuelve y sube evidencia.
+4. El **administrador** revisa el cierre y puede aprobarlo o solicitar que el encargado continúe trabajando.
 5. El miembro que reportó **gana puntos** y el caso queda en la **bitácora** del encargado.
 6. Al registrarse, cada miembro adjunta una foto clara de su rostro. Administración la revisa manualmente; hasta aprobarla, la cuenta solo permite corregir la foto. Si se rechaza, hay 7 días para reemplazarla; vencido el plazo, se elimina la cuenta y sus alertas quedan anonimizadas.
 
@@ -30,6 +30,8 @@ El proyecto parte desde el caso de la Universidad de Los Lagos, con la idea de e
 | Miembro | Publica alertas, sigue su estado y acumula puntos |
 | Encargado | Recibe alertas de su área, acepta y resuelve casos, y mantiene su bitácora |
 | Administrador | Revisa fotos de perfil, declina publicaciones falsas, verifica cierres y aprueba la entrega de puntos |
+
+Las áreas se distinguen así: **Aseo** atiende limpieza e higiene; **Mantenimiento**, reparaciones de espacios e instalaciones; **TI**, equipos y servicios tecnológicos; y **Construcción**, daños estructurales u obras. La app muestra ejemplos en la ayuda contextual del selector.
 
 ## Apariencia
 
