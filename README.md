@@ -89,6 +89,23 @@ Estilo: minimalista tipo iOS, con acentos futuristas en azul y cian.
   <img src="docs/wireframes/A2-Verificar-cierre.png" width="150" alt="Verificar cierre" />
 </p>
 
+## Capturas actuales de la aplicación
+
+Capturas reales de la versión actual, separadas de los wireframes de diseño. Se tomaron
+en la vista web local usando cuentas y casos ficticios del entorno de pruebas; los casos
+marcados `[SIMULADO]` no son incidentes reales ni datos de producción.
+
+<p align="center">
+  <img src="docs/img/app-08-miembros-destacados-desktop.png" width="260" alt="Ranking institucional de miembros destacados" />
+  <img src="docs/img/app-09-admin-moderacion.png" width="260" alt="Moderación de publicaciones y corrección de área" />
+  <img src="docs/img/app-14-ayuda-area.png" width="260" alt="Ayuda para distinguir las áreas responsables" />
+</p>
+<p align="center">
+  <img src="docs/img/app-12-encargado-bandeja.png" width="260" alt="Bandeja de alertas del encargado de TI" />
+  <img src="docs/img/app-13-encargado-bitacora.png" width="260" alt="Bitácora de trabajo del encargado" />
+  <img src="docs/img/app-10-admin-usuarios.png" width="260" alt="Administración de cuentas y roles" />
+</p>
+
 ## Stack tecnológico
 
 | Capa | Tecnología |
