@@ -113,7 +113,7 @@ Estilo: minimalista tipo iOS, con acentos futuristas en azul y cian.
 - [x] Subir y mostrar fotos con permisos autenticados
 - [x] Implementar registro de dispositivos y avisos push para los flujos principales
 - [x] Configurar FCM para Android y generar un development build
-- [ ] Instalar el build y verificar la recepción de una notificación en Android
+- [x] Instalar el build y verificar la recepción de una notificación en Android
 
 La API implementa cuentas, alertas, moderación, revisión de cierres, puntos, imágenes y envío de notificaciones. La app móvil guarda el JWT de forma segura, registra el token push con la cuenta y abre la alerta correspondiente al tocar una notificación. Android ya tiene FCM configurado y un development build generado; falta instalarlo en un teléfono y confirmar la entrega real. iOS queda pendiente de credenciales APNs y una membresía Apple Developer. Las imágenes se guardan localmente en desarrollo; para desplegar se debe configurar almacenamiento persistente/objetos.
 
