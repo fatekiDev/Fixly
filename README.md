@@ -6,7 +6,11 @@
 ![Expo](https://img.shields.io/badge/Expo-000020?logo=expo&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-orange)
+![Estado](https://img.shields.io/badge/estado-MVP%20completado-success)
+
+> **Estado: MVP completado.** Fixly cuenta con una app Android instalable para
+> distribución interna y una API conectada a MongoDB Atlas. Aún no está publicada
+> en Google Play ni en App Store.
 
 ## ¿Qué es Fixly?
 
@@ -98,24 +102,44 @@ Estilo: minimalista tipo iOS, con acentos futuristas en azul y cian.
 
 ## Estado del proyecto
 
-- [x] Migrar la base móvil de Flutter a React Native + Expo
-- [x] Configurar Expo Go para visualizar la app durante el desarrollo
-- [x] Implementar navegación, registro y login con roles (datos de prueba)
-- [x] Wireframes y guía de estilo en Figma
-- [x] Aplicar la paleta visual en React Native
-- [x] Pantallas del miembro (lista, crear alerta con cámara, detalle, perfil)
-- [x] Flujos del encargado (bandeja, atención y bitácora)
-- [x] Moderación de publicaciones y revisión de cierres por administrador
-- [x] Sistema de puntos
-- [x] API backend con Node + Express + MongoDB
-- [x] Autenticación JWT y permisos por rol en la API
-- [x] Conectar la autenticación y las alertas móviles a la API
-- [x] Subir y mostrar fotos con permisos autenticados
-- [x] Implementar registro de dispositivos y avisos push para los flujos principales
-- [x] Configurar FCM para Android y generar un development build
-- [x] Instalar el build y verificar la recepción de una notificación en Android
+El MVP incluye:
 
-La API implementa cuentas, alertas, moderación, revisión de cierres, puntos, imágenes y envío de notificaciones. La app móvil guarda el JWT de forma segura, registra el token push con la cuenta y abre la alerta correspondiente al tocar una notificación. Android ya tiene FCM configurado y un development build generado; falta instalarlo en un teléfono y confirmar la entrega real. iOS queda pendiente de credenciales APNs y una membresía Apple Developer. Las imágenes se guardan localmente en desarrollo; para desplegar se debe configurar almacenamiento persistente/objetos.
+- Registro de miembros con revisión de foto de perfil, autenticación y permisos por rol.
+- Creación y seguimiento de alertas con fotos, urgencia y área responsable.
+- Gestión de casos por encargados, reasignación, evidencia y bitácora.
+- Moderación administrativa de publicaciones, corrección de área y revisión de cierres.
+- Ranking institucional, puntos y dashboard personal de progreso.
+- Temas claro/oscuro, navegación móvil y notificaciones push para Android.
+- API REST en Render y base MongoDB Atlas; las imágenes se almacenan en MongoDB.
+
+La suite unitaria del backend se ejecuta con `npm test` desde `backend/`. Las pruebas de
+integración requieren una base MongoDB de prueba configurada mediante
+`MONGODB_TEST_URI`.
+
+### Descargar la demo Android
+
+El APK más reciente es una compilación interna de Android, no una publicación de tienda:
+
+- [Descargar Fixly para Android](https://expo.dev/artifacts/eas/oZTgqfRTab79n9hGvnqSv6OZ0u8UAonbGTrAyDE5ZHI.apk)
+- [Ver detalles del build en Expo](https://expo.dev/accounts/fatekidev/projects/mobile/builds/93bdb19b-a6c7-47ad-a206-55ea78b3f274)
+
+El enlace directo del APK es temporal. Para generar otro desde `mobile/`, ejecuta
+`npx eas-cli@latest build --profile preview --platform android`; el perfil `preview`
+genera un APK conectado a la API de producción. Una vez instalado, funciona sin Expo Go
+ni Metro, con conexión a Internet. Android puede solicitar permiso para instalar
+aplicaciones descargadas fuera de Play Store.
+
+### Antes de publicar en tiendas
+
+- Preparar y enlazar una política de privacidad que explique el uso de fotos, datos de
+  cuenta, alertas y el proceso de eliminación.
+- Probar en dispositivos Android reales el registro, la moderación, la gestión de casos,
+  los cierres, la carga de imágenes y las notificaciones push.
+- Considerar un plan de hosting sin suspensión por inactividad antes de una difusión
+  amplia; el servicio gratuito de Render puede tardar en responder al primer acceso.
+- Para Google Play, crear y revisar un build de producción y completar la ficha y los
+  requisitos de publicación. Para iOS faltan configurar APNs y contar con una membresía
+  Apple Developer.
 
 ## Estructura del repositorio
 
@@ -134,40 +158,60 @@ El modelo documental de MongoDB (colecciones, validación, datos de prueba, cons
 
 ## Cómo correr la app
 
-La app móvil usa React Native, Expo y Expo Router. Para iniciar el servidor de desarrollo:
-
-```bash
-git clone <url-del-repositorio>
-cd Fixly/mobile
-npm install
-npx expo start --go --host lan
-```
-
-Antes de iniciar la app, levanta MongoDB y la API siguiendo [backend/README.md](backend/README.md). Copia `mobile/.env.example` a `mobile/.env.local` y reemplaza la IP por la dirección local de tu computador; el `.env.local` no se sube a Git. Luego inicia Expo:
+La app móvil usa React Native, Expo y Expo Router. Para abrirla con Expo Go:
 
 ```powershell
+git clone https://github.com/fatekiDev/Fixly.git
+cd Fixly/mobile
+npm install
 Copy-Item .env.example .env.local
+```
+
+Para que Expo Go use el backend desplegado, deja esta URL en `mobile/.env.local`:
+
+```env
+EXPO_PUBLIC_API_URL=https://fixly-api-vj4m.onrender.com
+```
+
+Después inicia Expo:
+
+```powershell
 npx expo start --go --host lan
 ```
 
-Escanea el código QR con Expo Go para visualizar la app en un dispositivo. La API y el teléfono deben estar en la misma red Wi-Fi.
+Escanea el código QR con Expo Go. Con `--host lan`, el teléfono y el computador deben
+estar en la misma red Wi-Fi para cargar el bundle; si no es posible, prueba
+`npx expo start --go --tunnel`. La app se conecta a la API de producción por Internet.
+Para trabajar con una API local, sigue las instrucciones de [backend/README.md](backend/README.md)
+y configura la IP local del computador en `EXPO_PUBLIC_API_URL`. No subas archivos
+`.env.local` ni credenciales al repositorio.
 
 ### Notificaciones push
 
-Las notificaciones se envían a encargados cuando llega una alerta de su área, al miembro cuando cambia el estado de su alerta y a administración cuando un cierre queda pendiente de revisión. Para habilitar la recepción en un teléfono:
+Fixly envía avisos a encargados cuando llega una alerta de su área, al miembro cuando
+cambia el estado de un reporte y a administración cuando hay un cierre pendiente. Android
+usa FCM; `google-services.json` y las credenciales de envío no deben reemplazarse ni
+compartirse al usar el proyecto original. Expo Go no permite probar notificaciones
+remotas en Android: instala el APK de arriba o genera un development build. Para este
+último, desde `mobile/` ejecuta:
 
-1. Desde `mobile/`, inicia sesión con `npx eas-cli@latest login` y configura el proyecto con `npx eas-cli@latest build:configure --platform android` (o `ios`). EAS vincula el proyecto y genera `eas.json`.
-2. Para Android, crea un proyecto Firebase para `com.fixly.mobile`, descarga `google-services.json` en `mobile/` y configura `android.googleServicesFile` con esa ruta en `app.json`. Sube la clave de cuenta de servicio FCM v1 a las credenciales del proyecto Expo; esa clave privada no debe compartirse ni subirse al repositorio. Para iOS, configura las credenciales de APNs desde el flujo de Expo.
-3. Genera un development build con `npx eas-cli@latest build --profile development --platform android` (o `ios`). EAS entrega un enlace para instalarlo; no se necesita conectar el teléfono por cable.
-4. Instala el build, inicia el servidor con `npx expo start --dev-client`, abre Fixly, inicia sesión y permite notificaciones.
+```powershell
+npx eas-cli@latest build --profile development --platform android
+npx expo start --dev-client
+```
 
-Las notificaciones remotas requieren un development build; Expo Go no las admite en Android. Para iOS se necesita una cuenta Apple Developer para crear las credenciales APNs.
+La configuración de notificaciones para iOS/APNs todavía está pendiente.
 
 La base de la app (`Fixly`) no trae datos de prueba: los miembros se registran desde la app y las cuentas de encargado o administrador se crean con `npm run create-user` (ver [backend/README.md](backend/README.md)). Cada cuenta de encargado solo recibe alertas de su área.
 
-### Backend API
+### Backend API y base de datos
 
-API desplegada en Render (plan gratis, se suspende por inactividad; abre la URL antes de usar la app): https://fixly-api-vj4m.onrender.com. La app la usa con `EXPO_PUBLIC_API_URL` en `mobile/.env.local`; la cadena de MongoDB vive solo en el backend (`MONGODB_URI` en Render).
+- API de producción: https://fixly-api-vj4m.onrender.com
+- Estado de API y conexión MongoDB: https://fixly-api-vj4m.onrender.com/api/health
+- La API está alojada en Render y la base de producción en MongoDB Atlas. La URI y los
+  secretos se configuran solo en el backend; no se incluyen en la app móvil.
+- El plan gratuito de Render puede suspenderse por inactividad, por lo que la primera
+  solicitud después de una pausa puede tardar.
 
 
 Consulta la [guía del backend](backend/README.md) para configurar MongoDB, iniciar la API y crear cuentas de encargado o administrador.
