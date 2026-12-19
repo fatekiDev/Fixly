@@ -12,6 +12,8 @@
 > distribución interna y una API conectada a MongoDB Atlas. Aún no está publicada
 > en Google Play ni en App Store.
 
+![Fixly - Reporta, asigna y resuelve](./docs/img/banner.svg)
+
 ## ¿Qué es Fixly?
 
 En instituciones con alta densidad de personas (universidades, colegios, empresas), detectar a tiempo una avería depende de que alguien avise al encargado o de que este la vea por casualidad. **Fixly** conecta a quienes detectan un problema con quienes tienen que resolverlo, de forma directa, trazable y verificable.

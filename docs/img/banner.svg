@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="Fixly - Reporta, asigna y resuelve">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071426"/>
+      <stop offset="1" stop-color="#0E2347"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F6BFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><rect width="1200" height="440"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Fondo -->
+    <rect width="1200" height="440" fill="url(#bg)"/>
+    <circle cx="950" cy="230" r="320" fill="url(#glow)"/>
+    <circle cx="1150" cy="40" r="180" fill="#2F6BFF" opacity="0.12"/>
+    <g stroke="#263B57" stroke-width="1" opacity="0.35">
+      <path d="M0 110H1200M0 220H1200M0 330H1200"/>
+      <path d="M200 0V440M400 0V440M600 0V440M800 0V440M1000 0V440"/>
+    </g>
+
+    <!-- Logo -->
+    <rect x="70" y="60" width="84" height="84" rx="22" fill="url(#brand)"/>
+    <g transform="translate(88 78) scale(2.2)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+    </g>
+
+    <!-- Textos -->
+    <text x="70" y="235" font-size="88" font-weight="800" fill="#F3F7FF" letter-spacing="-2">Fixly</text>
+    <text x="72" y="282" font-size="30" font-weight="700" fill="#22D3EE">Reporta · Asigna · Resuelve</text>
+    <text x="72" y="322" font-size="20" fill="#A7B7CC">App móvil para detectar y gestionar averías</text>
+    <text x="72" y="348" font-size="20" fill="#A7B7CC">en instituciones con mucha gente.</text>
+
+    <!-- Chips del stack -->
+    <g font-size="15" font-weight="600" fill="#F3F7FF" text-anchor="middle">
+      <rect x="70" y="372" width="132" height="34" rx="17" fill="#102039" stroke="#263B57"/>
+      <text x="136" y="394">React Native</text>
+      <rect x="214" y="372" width="76" height="34" rx="17" fill="#102039" stroke="#263B57"/>
+      <text x="252" y="394">Expo</text>
+      <rect x="302" y="372" width="96" height="34" rx="17" fill="#102039" stroke="#263B57"/>
+      <text x="350" y="394">Node.js</text>
+      <rect x="410" y="372" width="112" height="34" rx="17" fill="#102039" stroke="#263B57"/>
+      <text x="466" y="394">MongoDB</text>
+    </g>
+
+    <!-- Tarjeta flotante: caso resuelto -->
+    <g transform="translate(655 120)">
+      <rect width="210" height="66" rx="16" fill="#123A2A" stroke="#4ADE80" stroke-opacity="0.5"/>
+      <circle cx="36" cy="33" r="16" fill="#22C55E"/>
+      <path d="M28 33l6 6 11-12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="64" y="29" font-size="16" font-weight="700" fill="#F3F7FF">Caso resuelto</text>
+      <text x="64" y="50" font-size="14" fill="#4ADE80">+10 puntos ganados</text>
+    </g>
+
+    <!-- Tarjeta flotante: notificación -->
+    <g transform="translate(700 300)">
+      <rect width="210" height="66" rx="16" fill="#102039" stroke="#2F6BFF" stroke-opacity="0.6"/>
+      <circle cx="36" cy="33" r="16" fill="#2F6BFF"/>
+      <path d="M36 24v10M36 39v1" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+      <text x="64" y="29" font-size="16" font-weight="700" fill="#F3F7FF">Nueva alerta</text>
+      <text x="64" y="50" font-size="14" fill="#A7B7CC">Área: Mantenimiento</text>
+    </g>
+
+    <!-- Celular -->
+    <g transform="translate(900 52)">
+      <rect width="240" height="420" rx="36" fill="#0B1B33" stroke="#263B57" stroke-width="3"/>
+      <rect x="85" y="12" width="70" height="8" rx="4" fill="#263B57"/>
+      <text x="24" y="62" font-size="20" font-weight="800" fill="#F3F7FF">Mis alertas</text>
+      <rect x="150" y="44" width="66" height="26" rx="13" fill="url(#brand)"/>
+      <text x="183" y="62" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">+ Nueva</text>
+
+      <!-- Alerta 1 -->
+      <rect x="20" y="88" width="200" height="74" rx="14" fill="#102039" stroke="#263B57"/>
+      <rect x="32" y="102" width="40" height="40" rx="10" fill="#2F6BFF" opacity="0.25"/>
+      <rect x="44" y="114" width="16" height="12" rx="2" fill="none" stroke="#5B8CFF" stroke-width="2.5"/>
+      <text x="82" y="116" font-size="14" font-weight="700" fill="#F3F7FF">Proyector sin imagen</text>
+      <rect x="82" y="126" width="26" height="18" rx="9" fill="#431C2A"/>
+      <text x="95" y="139" font-size="11" font-weight="700" fill="#FB7185" text-anchor="middle">TI</text>
+      <text x="116" y="140" font-size="12" fill="#A7B7CC">Pendiente</text>
+
+      <!-- Alerta 2 -->
+      <rect x="20" y="174" width="200" height="74" rx="14" fill="#102039" stroke="#263B57"/>
+      <rect x="32" y="188" width="40" height="40" rx="10" fill="#FBBF24" opacity="0.2"/>
+      <path d="M52 197c-5 7-8 10-8 14a8 8 0 0 0 16 0c0-4-3-7-8-14z" fill="none" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+      <text x="82" y="202" font-size="14" font-weight="700" fill="#F3F7FF">Fuga en baño piso 2</text>
+      <rect x="82" y="212" width="82" height="18" rx="9" fill="#3D3013"/>
+      <text x="123" y="225" font-size="11" font-weight="700" fill="#FBBF24" text-anchor="middle">Mantenimiento</text>
+      <text x="172" y="226" font-size="12" fill="#A7B7CC">En curso</text>
+
+      <!-- Alerta 3 -->
+      <rect x="20" y="260" width="200" height="74" rx="14" fill="#102039" stroke="#263B57"/>
+      <rect x="32" y="274" width="40" height="40" rx="10" fill="#22C55E" opacity="0.2"/>
+      <path d="M43 294l7 7 12-14" fill="none" stroke="#4ADE80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="82" y="288" font-size="14" font-weight="700" fill="#F3F7FF">Luz quemada pasillo</text>
+      <rect x="82" y="298" width="36" height="18" rx="9" fill="#123A2A"/>
+      <text x="100" y="311" font-size="11" font-weight="700" fill="#4ADE80" text-anchor="middle">Aseo</text>
+      <text x="126" y="312" font-size="12" fill="#4ADE80">Resuelto</text>
+
+      <!-- Barra inferior -->
+      <rect x="20" y="352" width="200" height="50" rx="16" fill="#102039" stroke="#263B57"/>
+      <circle cx="60" cy="377" r="8" fill="#5B8CFF"/>
+      <circle cx="120" cy="377" r="8" fill="#263B57"/>
+      <circle cx="180" cy="377" r="8" fill="#263B57"/>
+    </g>
+  </g>
+</svg>
